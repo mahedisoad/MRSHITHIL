@@ -69,10 +69,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between border-b border-border px-5">
-        <Link href="/admin" className="flex items-center gap-2.5 text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-border-strong bg-canvas text-accent">
+    <div className="flex h-full flex-col bg-graphite text-white">
+      <div className="flex h-16 items-center justify-between border-b border-white/15 px-5">
+        <Link href="/admin" className="flex items-center gap-2.5 text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] border border-white/25 bg-white/10 text-white">
             <Compass className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="text-sm font-semibold">অ্যাডমিন প্যানেল</span>
@@ -81,7 +81,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setDrawerOpen(false)}
           aria-label="সাইডবার বন্ধ করুন"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-ink-muted hover:bg-surface-muted hover:text-ink lg:hidden"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] text-white/80 hover:bg-white/10 hover:text-white lg:hidden"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -103,14 +103,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               return (
                 <li key={item.href}>
                   <span
-                    className="flex cursor-not-allowed items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-ink-subtle"
+                    className="flex cursor-not-allowed items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-white/55"
                     title={`ফেজ ${item.readyInPhase}-এ সক্রিয় হবে`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    <span className="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-ink-subtle">
+                    <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/65">
                       ফেজ {item.readyInPhase}
                     </span>
                   </span>
@@ -125,8 +125,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "flex items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors",
                     isActive
-                      ? "bg-accent-soft text-accent-hover"
-                      : "text-ink-muted hover:bg-surface-muted hover:text-ink"
+                      ? "bg-yale-blue text-white"
+                      : "text-white/85 hover:bg-stormy-teal/40 hover:text-white"
                   )}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -138,10 +138,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
 
-      <div className="border-t border-border p-4">
+      <div className="border-t border-white/15 p-4">
         <Link
           href="/"
-          className="flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-canvas px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
+          className="flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-stormy-teal hover:border-stormy-teal"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           পাবলিক সাইট দেখুন
@@ -153,7 +153,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-canvas">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-graphite bg-graphite lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -161,11 +161,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {drawerOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="fixed inset-0 bg-ink/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-graphite/55 backdrop-blur-[1px]"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-border bg-surface shadow-xl">
+          <aside className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] border-r border-graphite bg-graphite shadow-xl">
             {sidebarContent}
           </aside>
         </div>

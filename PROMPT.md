@@ -872,3 +872,23 @@ The final result must be a complete, maintainable, database-driven Bengali archi
 - Use English slugs for project URLs.
 - Add a database and media backup/export guide.
 - Do not rely on reading Behance/Fiverr links; use content I provide.
+
+# COLOR SYSTEM & SECTION ORDER (ADDENDUM)
+- Apply all colors via CSS variables in `src/app/globals.css` (no hardcoded hex in components):
+  - `#ffffff`: main page background, cards, text on dark areas
+  - `#353535` (Graphite): body text, headings, footer background, admin sidebar
+  - `#284b63` (Yale Blue): primary buttons, links, active menu item, CTA band
+  - `#3c6e71` (Stormy Teal): hover states, category badges, icons, small accents
+  - `#d9d9d9` (Dust Grey): alternate section backgrounds, borders, dividers, skeletons
+- Contrast rule: Do not use small Stormy Teal text on Dust Grey (low contrast).
+- Section styles:
+  - Header: white, Graphite text, thin Dust Grey bottom border
+  - Hero: image with a Graphite overlay, white text, Yale Blue button
+  - Projects: white
+  - Services: Dust Grey at light opacity
+  - Pricing: white, featured package with Yale Blue header
+  - About: Dust Grey at light opacity
+  - Testimonials: white
+  - Contact CTA: Yale Blue, white text
+  - Footer: Graphite, white text
+- Menu & homepage order: হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ (Testimonials sit just before যোগাযোগ).

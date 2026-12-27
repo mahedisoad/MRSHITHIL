@@ -32,3 +32,12 @@ Every public section, project, gallery image, category, service, pricing package
 - **Auth & Security:** Public signup disabled in Supabase Auth. All admin RLS policies explicitly verify an admin role. No service-role key exposed to the client.
 - **Workflow gate (ADDENDUM):** Stop after **each phase**, list what was tested, and wait for user approval before starting the next phase.
 - **Deliverables:** Include a database and media backup/export guide in Phase 10.
+- **Color System (CSS variables in `globals.css`, no hardcoded hex in components):**
+  - `#ffffff` (main page background, cards, text on dark areas)
+  - `#353535` Graphite (body text, headings, footer background, admin sidebar)
+  - `#284b63` Yale Blue (primary buttons, links, active menu item, CTA band)
+  - `#3c6e71` Stormy Teal (hover states, category badges, icons, small accents)
+  - `#d9d9d9` Dust Grey (alternate section backgrounds, borders, dividers, skeletons)
+  - Contrast rule: never use small Stormy Teal text on Dust Grey.
+- **Menu & Homepage Order:** হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ (Testimonials sit just before যোগাযোগ).
+- **Section Surfaces:** Header (white, Dust Grey bottom border) → Hero (image with Graphite overlay, white text, Yale Blue button) → Projects (white) → Services (Dust Grey light opacity) → Pricing (white, featured package Yale Blue header) → About (Dust Grey light opacity) → Testimonials (white) → Contact CTA (Yale Blue, white text) → Footer (Graphite, white text).

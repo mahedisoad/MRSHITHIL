@@ -10,10 +10,10 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", label: "হোম" },
-  { href: "/about", label: "আমার সম্পর্কে" },
   { href: "/projects", label: "প্রজেক্ট" },
   { href: "/services", label: "সেবা" },
   { href: "/pricing", label: "মূল্য তালিকা" },
+  { href: "/about", label: "আমার সম্পর্কে" },
   { href: "/contact", label: "যোগাযোগ" },
 ];
 
@@ -41,7 +41,7 @@ export function PublicHeader({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-canvas/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-dust-grey bg-white/95 backdrop-blur-md">
       <Container>
         <div className="flex h-16 items-center justify-between gap-4 sm:h-18">
           <Link
@@ -73,8 +73,8 @@ export function PublicHeader({
                   className={cn(
                     "rounded-[var(--radius-sm)] px-3 py-2 text-sm font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-surface-muted text-ink"
-                      : "text-ink-muted hover:bg-surface-muted/70 hover:text-ink"
+                      ? "bg-yale-blue text-white"
+                      : "text-graphite hover:bg-surface-muted hover:text-stormy-teal"
                   )}
                 >
                   {item.label}
@@ -133,8 +133,8 @@ export function PublicHeader({
                     className={cn(
                       "rounded-[var(--radius-sm)] px-3.5 py-2.5 text-base font-medium transition-colors",
                       isActive
-                        ? "bg-surface-muted text-ink"
-                        : "text-ink-muted hover:bg-surface-muted/70 hover:text-ink"
+                        ? "bg-yale-blue text-white"
+                        : "text-graphite hover:bg-surface-muted hover:text-stormy-teal"
                     )}
                   >
                     {item.label}

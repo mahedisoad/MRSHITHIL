@@ -12,13 +12,13 @@ export interface ButtonStyleOptions {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-ink text-surface hover:bg-accent active:bg-accent-hover border border-transparent",
+    "bg-yale-blue text-white hover:bg-stormy-teal active:bg-stormy-teal border border-transparent",
   secondary:
-    "bg-accent text-surface hover:bg-accent-hover border border-transparent",
+    "bg-stormy-teal text-white hover:bg-yale-blue border border-transparent",
   outline:
-    "bg-transparent text-ink border border-border-strong hover:bg-surface-muted hover:border-ink",
+    "bg-transparent text-yale-blue border border-yale-blue/40 hover:bg-surface-muted hover:border-stormy-teal hover:text-stormy-teal",
   ghost:
-    "bg-transparent text-ink-muted hover:text-ink hover:bg-surface-muted border border-transparent",
+    "bg-transparent text-graphite hover:text-stormy-teal hover:bg-surface-muted border border-transparent",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

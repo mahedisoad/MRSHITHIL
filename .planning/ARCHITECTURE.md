@@ -61,12 +61,13 @@ supabase/
 - `profiles` (admin) manages all content; anonymous visitors interact only via constrained public endpoints/RPCs.
 
 ## 5. Public Page Structure
-- `/` — Dynamic Homepage (Hero, About Preview, Featured Projects, Services Overview, Pricing Overview, Testimonials, Contact CTA)
-- `/about` — Biography, experience, professional titles, skills, work approach, social links
+- Menu order: হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ
+- `/` — Dynamic Homepage in order: Hero (Graphite overlay, white text, Yale Blue button), Featured Projects (white), Services Overview (Dust Grey light opacity), Pricing Overview (white, featured Yale Blue header), About Preview (Dust Grey light opacity), Testimonials (white), Contact CTA (Yale Blue, white text)
 - `/projects` — Gallery with category filter & search
 - `/projects/[slug]` — English slug details, multi-image gallery + lightbox, view count, rating summary & star submission, comment list & form
 - `/services` — Active services with optional starting price & linked examples
 - `/pricing` — Active BDT (`৳`) packages with featured highlight
+- `/about` — Biography, experience, professional titles, skills, work approach, social links
 - `/contact` — DB-backed inquiry form + social/Fiverr + WhatsApp button
 
 ## 6. Admin Dashboard Structure (`/admin`)

@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
 type BadgeVariant = "neutral" | "accent" | "success" | "warning" | "danger";
 
 const badgeVariants: Record<BadgeVariant, string> = {
-  neutral: "bg-surface-muted text-ink-muted border-border",
-  accent: "bg-accent-soft text-accent-hover border-accent/25",
-  success: "bg-success/10 text-success border-success/20",
-  warning: "bg-warning/10 text-warning border-warning/20",
+  neutral: "bg-surface-muted text-graphite border-dust-grey",
+  accent: "bg-accent-soft text-stormy-teal border-stormy-teal/30",
+  success: "bg-stormy-teal/12 text-stormy-teal border-stormy-teal/30",
+  warning: "bg-yale-blue/10 text-yale-blue border-yale-blue/25",
   danger: "bg-danger/10 text-danger border-danger/20",
 };
 
