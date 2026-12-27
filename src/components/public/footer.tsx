@@ -32,8 +32,8 @@ export function PublicFooter({
               <span className="text-lg font-semibold">{siteName}</span>
             </Link>
             <p className="max-w-sm text-sm text-white/80">
-              আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন সেবা। ফুটারের বিবরণ ও
-              যোগাযোগের তথ্য অ্যাডমিন ড্যাশবোর্ড থেকে পরিবর্তন করা যাবে।
+              আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন সেবা। আধুনিক, কার্যকর ও
+              নান্দনিক গৃহনকশা সমাধান।
             </p>
           </div>
 
@@ -56,8 +56,8 @@ export function PublicFooter({
           <div>
             <h3 className="text-sm font-semibold text-white">যোগাযোগ ও সোশ্যাল</h3>
             <p className="mt-4 text-sm text-white/80">
-              ইমেইল, ফোন নম্বর, হোয়াটসঅ্যাপ ও সোশ্যাল প্রোফাইল লিংকগুলো পরবর্তী
-              ধাপে ডাটাবেজ ও অ্যাডমিন প্যানেল থেকে যুক্ত হবে।
+              যেকোনো প্রজেক্ট আলোচনা বা পরামর্শের জন্য আমাদের সাথে সরাসরি যোগাযোগ
+              করুন।
             </p>
             <div className="mt-4">
               <Link
@@ -72,7 +72,7 @@ export function PublicFooter({
 
         <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/75 sm:flex-row sm:items-center">
           <p>© {year} {siteName}। সর্বস্বত্ব সংরক্ষিত।</p>
-          <p>কপিরাইট টেক্সট অ্যাডমিন থেকে সম্পাদনাযোগ্য</p>
+          <p>বাংলাদেশ</p>
         </div>
       </Container>
     </footer>

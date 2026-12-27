@@ -14,11 +14,11 @@ export default function PricingPage() {
         <SectionHeader
           eyebrow="মূল্য তালিকা"
           title="ডিজাইন প্যাকেজসমূহ (৳)"
-          description="প্যাকেজের মূল্য, বৈশিষ্ট্য, রিভিশন এবং ডেলিভারি সময় ফেজ ৫-এ অ্যাডমিন থেকে পরিচালিত হবে।"
+          description="আপনার প্রজেক্টের প্রয়োজন অনুযায়ী সাজানো ডিজাইন ও রেন্ডারিং প্যাকেজ।"
         />
         <Card className="mt-10 border-dashed p-12 text-center">
           <p className="text-base font-medium text-ink">
-            মূল্য প্যাকেজসমূহ ফেজ ৫-এ ডাটাবেজ থেকে লোড হবে
+            প্যাকেজ ও মূল্য তালিকা শীঘ্রই যুক্ত করা হবে
           </p>
         </Card>
       </Container>

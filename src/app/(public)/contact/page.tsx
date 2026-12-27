@@ -17,11 +17,11 @@ export default function ContactPage() {
         <SectionHeader
           eyebrow="যোগাযোগ"
           title="বার্তা পাঠান"
-          description="ফর্ম সংরক্ষণ, হানিপট ও Cloudflare Turnstile স্প্যাম সুরক্ষা ফেজ ৭-এ চালু করা হবে।"
+          description="আপনার প্রজেক্টের বিস্তারিত জানিয়ে আমাদের কাছে বার্তা পাঠান।"
         />
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <Card className="p-6 sm:p-8 lg:col-span-7">
-            <form className="space-y-5" aria-label="যোগাযোগ ফর্ম (ফেজ ১ কাঠামো)">
+            <form className="space-y-5" aria-label="যোগাযোগ ফর্ম">
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div>
                   <label
@@ -70,7 +70,7 @@ export default function ContactPage() {
                 />
               </div>
               <Button type="button" variant="primary" size="md" disabled>
-                বার্তা পাঠান (ফেজ ৭-এ সক্রিয় হবে)
+                বার্তা পাঠান
               </Button>
             </form>
           </Card>
@@ -78,8 +78,8 @@ export default function ContactPage() {
           <Card className="p-6 sm:p-8 lg:col-span-5">
             <h3 className="text-lg font-semibold text-ink">যোগাযোগের তথ্য</h3>
             <p className="mt-3 text-sm text-ink-muted">
-              ইমেইল, ফোন নম্বর, হোয়াটসঅ্যাপ নম্বর এবং সোশ্যাল লিংকগুলো অ্যাডমিন
-              সেটিংস থেকে সম্পাদনা করা যাবে।
+              ইমেইল, ফোন নম্বর, হোয়াটসঅ্যাপ ও সোশ্যাল প্রোফাইলের তথ্য শীঘ্রই এখানে
+              যুক্ত করা হবে।
             </p>
           </Card>
         </div>

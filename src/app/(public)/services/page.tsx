@@ -14,11 +14,11 @@ export default function ServicesPage() {
         <SectionHeader
           eyebrow="সেবা"
           title="প্রদানকৃত সেবাসমূহ"
-          description="সেবা যোগ, সম্পাদনা, সক্রিয়/নিষ্ক্রিয় এবং প্রদর্শনের ক্রম ফেজ ৫-এ ডাটাবেজের সাথে যুক্ত হবে।"
+          description="আবাসিক ও বাণিজ্যিক স্থাপনার জন্য নকশা ও ৩ডি ভিজ্যুয়ালাইজেশন সেবা।"
         />
         <Card className="mt-10 border-dashed p-12 text-center">
           <p className="text-base font-medium text-ink">
-            সেবার তালিকা ফেজ ৫-এ ডাটাবেজ থেকে লোড হবে
+            সেবার বিস্তারিত তালিকা শীঘ্রই যুক্ত করা হবে
           </p>
         </Card>
       </Container>

@@ -43,6 +43,7 @@
   /* Subtle Architectural Elevation */
   --shadow-subtle: 0 1px 2px color-mix(in srgb, var(--color-graphite) 6%, transparent);
   --shadow-card: 0 6px 24px -8px color-mix(in srgb, var(--color-graphite) 12%, transparent);
+  --shadow-card-hover: 0 14px 32px -10px color-mix(in srgb, var(--color-graphite) 22%, transparent);
 }
 
 @layer base {
@@ -85,4 +86,81 @@
     linear-gradient(to right, color-mix(in srgb, var(--color-white) 10%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--color-white) 10%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
+}
+
+/* Reusable interactive card effect (projects, services, pricing) */
+.interactive-card {
+  transition-property: transform, box-shadow, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+  will-change: transform;
+}
+
+.interactive-card-media {
+  transition: transform 200ms ease-out;
+  will-change: transform;
+}
+
+.interactive-card-title {
+  transition: color 200ms ease-out, text-shadow 200ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .interactive-card:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--color-stormy-teal);
+  }
+
+  .interactive-card:hover .interactive-card-media {
+    transform: scale(1.05);
+  }
+
+  .interactive-card:hover .interactive-card-title {
+    color: var(--color-yale-blue);
+    text-shadow: 0.25px 0 0 currentColor;
+  }
+}
+
+.interactive-card:active,
+.interactive-card:focus-visible,
+.interactive-card:focus-within {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: var(--shadow-card-hover);
+  border-color: var(--color-stormy-teal);
+}
+
+.interactive-card:active .interactive-card-media,
+.interactive-card:focus-visible .interactive-card-media,
+.interactive-card:focus-within .interactive-card-media {
+  transform: scale(1.05);
+}
+
+.interactive-card:active .interactive-card-title,
+.interactive-card:focus-visible .interactive-card-title,
+.interactive-card:focus-within .interactive-card-title {
+  color: var(--color-yale-blue);
+  text-shadow: 0.25px 0 0 currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interactive-card,
+  .interactive-card-media,
+  .interactive-card-title {
+    transition-duration: 0ms;
+  }
+
+  .interactive-card:hover,
+  .interactive-card:active,
+  .interactive-card:focus-visible,
+  .interactive-card:focus-within {
+    transform: none;
+  }
+
+  .interactive-card:hover .interactive-card-media,
+  .interactive-card:active .interactive-card-media,
+  .interactive-card:focus-visible .interactive-card-media,
+  .interactive-card:focus-within .interactive-card-media {
+    transform: none;
+  }
 }

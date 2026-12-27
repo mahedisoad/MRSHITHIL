@@ -23,14 +23,14 @@ export default function HomePage() {
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <span className="mb-5 inline-flex items-center rounded-full border border-white/25 bg-white/10 px-3 py-0.5 text-xs font-medium text-white">
-                ফেজ ১ • লেআউট ও ডিজাইন সিস্টেম
+                আর্কিটেকচার ও ৩ডি স্টুডিও
               </span>
               <h1 className="text-3xl font-bold text-white sm:text-5xl lg:text-[3.25rem]">
                 আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন
               </h1>
               <p className="mt-5 max-w-2xl text-base text-white/85 sm:text-lg">
-                এই অংশে মালিকের নাম, সম্পাদনাযোগ্য হেডলাইন, পেশাগত পদবি ও সংক্ষিপ্ত
-                পরিচিতি পরবর্তী ধাপে ডাটাবেজ এবং অ্যাডমিন ড্যাশবোর্ড থেকে লোড হবে।
+                আধুনিক ও কার্যকর গৃহনকশা, এক্সটেরিয়র-ইন্টেরিয়র ভিজ্যুয়ালাইজেশন
+                এবং বাস্তবসম্মত ৩ডি রেন্ডারিং সমাধান।
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
@@ -57,11 +57,11 @@ export default function HomePage() {
                     aria-hidden="true"
                   />
                   <p className="mt-3 text-sm font-medium text-white">
-                    হিরো ইমেজ স্থান
+                    প্রধান প্রজেক্ট ছবি
                   </p>
                   <p className="mt-1 max-w-xs text-xs text-white/75">
-                    অ্যাডমিন প্যানেল থেকে আপলোড করা মূল আর্কিটেকচারাল ছবি এখানে
-                    প্রদর্শিত হবে।
+                    শীঘ্রই এখানে নির্বাচিত আর্কিটেকচারাল ভিজ্যুয়ালাইজেশন ছবি যুক্ত
+                    হবে।
                   </p>
                 </div>
               </div>
@@ -76,7 +76,7 @@ export default function HomePage() {
           <SectionHeader
             eyebrow="পোর্টফোলিও"
             title="নির্বাচিত প্রজেক্টসমূহ"
-            description="ফেজ ৪-এ অ্যাডমিন থেকে প্রকাশিত এবং ফিচার্ড করা প্রজেক্টগুলো এখানে প্রদর্শিত হবে।"
+            description="সম্পন্ন ও চলমান নির্বাচিত আর্কিটেকচারাল এবং ৩ডি ভিজ্যুয়ালাইজেশন কাজগুলোর সংক্ষিপ্ত ঝলক।"
             action={
               <Link
                 href="/projects"
@@ -88,17 +88,28 @@ export default function HomePage() {
           />
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((slot) => (
-              <Card key={slot} className="overflow-hidden border-dust-grey bg-white">
-                <div className="flex aspect-[16/10] items-center justify-center border-b border-dust-grey bg-surface-muted text-graphite">
-                  <div className="text-center">
-                    <Layers className="mx-auto h-7 w-7 text-stormy-teal" aria-hidden="true" />
-                    <p className="mt-2 text-xs text-graphite">প্রজেক্ট কভার স্থান</p>
+              <Card
+                key={slot}
+                interactive
+                tabIndex={0}
+                className="cursor-pointer overflow-hidden border-dust-grey bg-white focus:outline-none"
+              >
+                <div className="aspect-[16/10] overflow-hidden border-b border-dust-grey bg-surface-muted">
+                  <div className="interactive-card-media flex h-full w-full items-center justify-center text-graphite">
+                    <div className="text-center">
+                      <Layers className="mx-auto h-7 w-7 text-stormy-teal" aria-hidden="true" />
+                      <p className="mt-2 text-xs text-graphite">প্রজেক্ট কভার ছবি</p>
+                    </div>
                   </div>
                 </div>
                 <div className="p-5">
                   <Badge variant="accent">ক্যাটাগরি</Badge>
-                  <div className="mt-3 h-5 w-3/4 rounded bg-skeleton" />
-                  <div className="mt-2 h-4 w-full rounded bg-surface-muted" />
+                  <h3 className="interactive-card-title mt-3 text-base font-semibold text-graphite">
+                    প্রজেক্ট শিরোনাম {slot}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-ink-muted">
+                    প্রজেক্টের সংক্ষিপ্ত বিবরণ ও নকশার তথ্য এখানে প্রদর্শিত হবে।
+                  </p>
                 </div>
               </Card>
             ))}
@@ -112,7 +123,7 @@ export default function HomePage() {
           <SectionHeader
             eyebrow="সেবাসমূহ"
             title="প্রধান সেবার সংক্ষিপ্ত বিবরণ"
-            description="ফেজ ৫-এ অ্যাডমিন প্যানেল থেকে সক্রিয় করা সেবাসমূহ এখানে দেখা যাবে।"
+            description="বাসা ও বাণিজ্যিক স্থাপনার জন্য পূর্ণাঙ্গ নকশা এবং ৩ডি ভিজ্যুয়ালাইজেশন সেবা।"
             action={
               <Link
                 href="/services"
@@ -124,15 +135,20 @@ export default function HomePage() {
           />
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((slot) => (
-              <Card key={slot} className="border-dust-grey bg-white p-6">
+              <Card
+                key={slot}
+                interactive
+                tabIndex={0}
+                className="cursor-pointer border-dust-grey bg-white p-6 focus:outline-none"
+              >
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] bg-accent-soft text-stormy-teal">
                   <Sparkles className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="mt-4 text-base font-semibold text-graphite">
-                  সেবার কাঠামো {slot}
-                </p>
+                <h3 className="interactive-card-title mt-4 text-base font-semibold text-graphite">
+                  সেবার শিরোনাম {slot}
+                </h3>
                 <p className="mt-2 text-sm text-ink-muted">
-                  সেবার নাম, বিবরণ, ছবি এবং শুরুর মূল্য ডাটাবেজ থেকে লোড হবে।
+                  সেবার বিস্তারিত বিবরণ ও প্রাসঙ্গিক কাজের উদাহরণ শীঘ্রই যুক্ত হবে।
                 </p>
               </Card>
             ))}
@@ -146,7 +162,7 @@ export default function HomePage() {
           <SectionHeader
             eyebrow="মূল্য তালিকা"
             title="প্যাকেজসমূহ"
-            description="বাংলাদেশি টাকায় (৳) নির্ধারিত প্যাকেজগুলো ফেজ ৫-এ অ্যাডমিন থেকে যুক্ত করা যাবে।"
+            description="আপনার প্রজেক্টের ধরন ও প্রয়োজন অনুযায়ী বাংলাদেশি টাকায় (৳) সাজানো ডিজাইন প্যাকেজ।"
             action={
               <Link
                 href="/pricing"
@@ -162,31 +178,33 @@ export default function HomePage() {
               return (
                 <Card
                   key={slot}
+                  interactive
+                  tabIndex={0}
                   className={
                     isFeatured
-                      ? "flex flex-col overflow-hidden border-yale-blue bg-white shadow-[var(--shadow-card)]"
-                      : "flex flex-col overflow-hidden border-dust-grey bg-white"
+                      ? "flex cursor-pointer flex-col overflow-hidden border-yale-blue bg-white shadow-[var(--shadow-card)] focus:outline-none"
+                      : "flex cursor-pointer flex-col overflow-hidden border-dust-grey bg-white focus:outline-none"
                   }
                 >
                   {isFeatured ? (
-                    <div className="bg-yale-blue px-6 py-4 text-white">
-                      <p className="text-xs font-medium text-white/85">ফিচার্ড প্যাকেজ</p>
-                      <p className="mt-0.5 text-base font-semibold text-white">
-                        প্যাকেজ স্থান {slot}
-                      </p>
+                    <div className="flex min-h-[4.75rem] flex-col justify-center bg-yale-blue px-6 py-4 text-white">
+                      <p className="text-xs font-medium text-white/85">জনপ্রিয় প্যাকেজ</p>
+                      <h3 className="mt-0.5 text-base font-semibold text-white">
+                        প্যাকেজ {slot}
+                      </h3>
                     </div>
                   ) : (
-                    <div className="border-b border-dust-grey px-6 py-4">
-                      <p className="text-sm font-medium text-yale-blue">
-                        প্যাকেজ স্থান {slot}
-                      </p>
+                    <div className="flex min-h-[4.75rem] flex-col justify-center border-b border-dust-grey px-6 py-4">
+                      <h3 className="interactive-card-title text-base font-semibold text-yale-blue">
+                        প্যাকেজ {slot}
+                      </h3>
                     </div>
                   )}
                   <div className="flex flex-1 flex-col p-6">
                     <p className="text-2xl font-bold text-graphite">৳ —</p>
                     <p className="mt-2 text-sm text-ink-muted">
-                      বৈশিষ্ট্য, রিভিশন সংখ্যা এবং ডেলিভারি সময় অ্যাডমিন প্যানেল
-                      থেকে নির্ধারণ করা হবে।
+                      প্যাকেজের বৈশিষ্ট্য, রিভিশন সংখ্যা এবং ডেলিভারি সময় শীঘ্রই
+                      যুক্ত করা হবে।
                     </p>
                   </div>
                 </Card>
@@ -202,7 +220,7 @@ export default function HomePage() {
           <SectionHeader
             eyebrow="পরিচিতি"
             title="আমার সম্পর্কে সংক্ষিপ্ত"
-            description="জীবনী, অভিজ্ঞতার বছর এবং অ্যাডমিন-নিয়ন্ত্রিত পেশাগত পদবিগুলো ফেজ ৩-এ ডাটাবেজ থেকে যুক্ত হবে।"
+            description="পেশাগত অভিজ্ঞতা, দক্ষতা এবং কাজের পদ্ধতি সম্পর্কে সংক্ষিপ্ত ধারণা।"
             action={
               <Link
                 href="/about"
@@ -214,9 +232,9 @@ export default function HomePage() {
           />
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {[
-              { label: "পেশাগত অভিজ্ঞতা", note: "অ্যাডমিন থেকে সম্পাদনাযোগ্য" },
-              { label: "পেশাগত পদবি", note: "যোগ, সম্পাদনা, লুকানো ও ক্রমবিন্যাস" },
-              { label: "কর্মপদ্ধতি", note: "অ্যাডমিন সেটিংস থেকে নিয়ন্ত্রিত" },
+              { label: "পেশাগত অভিজ্ঞতা", note: "নকশা ও ভিজ্যুয়ালাইজেশনে দীর্ঘ অভিজ্ঞতা" },
+              { label: "বিশেষ দক্ষতা", note: "আর্কিটেকচারাল প্ল্যান ও ৩ডি রেন্ডারিং" },
+              { label: "কর্মপদ্ধতি", note: "স্বচ্ছ ও সময়নিষ্ঠ প্রজেক্ট ডেলিভারি" },
             ].map((item) => (
               <Card key={item.label} className="border-dust-grey bg-white p-6">
                 <p className="text-base font-semibold text-graphite">{item.label}</p>
@@ -233,7 +251,7 @@ export default function HomePage() {
           <SectionHeader
             eyebrow="মতামত"
             title="ক্লায়েন্টদের অভিজ্ঞতা"
-            description="অ্যাডমিন অনুমোদিত টেস্টিমোনিয়ালসমূহ ফেজ ৭-এ এখানে প্রদর্শিত হবে।"
+            description="আমাদের সাথে কাজ করা ক্লায়েন্টদের অনুমোদিত মতামত ও অভিজ্ঞতা।"
             align="center"
           />
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -244,8 +262,7 @@ export default function HomePage() {
                   aria-hidden="true"
                 />
                 <p className="mt-4 text-sm text-ink-muted">
-                  এই অংশটি অনুমোদিত ক্লায়েন্ট মতামতের জন্য সংরক্ষিত। কোনো কাল্পনিক
-                  ক্লায়েন্ট নাম বা রিভিউ ব্যবহার করা হয়নি।
+                  ক্লায়েন্টদের মূল্যবান মতামত শীঘ্রই এখানে যুক্ত করা হবে।
                 </p>
               </Card>
             ))}
@@ -260,8 +277,8 @@ export default function HomePage() {
             আপনার পরবর্তী প্রজেক্ট নিয়ে কথা বলতে চান?
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm text-white/85 sm:text-base">
-            প্রজেক্টের প্রয়োজনীয়তা জানাতে যোগাযোগ ফর্ম ব্যবহার করুন অথবা পরবর্তী ধাপে
-            যুক্ত হওয়া হোয়াটসঅ্যাপ বাটনে সরাসরি বার্তা পাঠান।
+            আপনার স্বপ্নের বাড়ি বা স্থাপনার নকশা ও ৩ডি ভিজ্যুয়ালাইজেশন সম্পর্কে
+            আলোচনা করতে যোগাযোগ করুন।
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -272,10 +289,10 @@ export default function HomePage() {
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <Link
-              href="/admin"
+              href="/projects"
               className="inline-flex min-h-12 items-center justify-center rounded-[var(--radius-sm)] border border-white/35 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
             >
-              অ্যাডমিন শেল দেখুন
+              প্রজেক্ট দেখুন
             </Link>
           </div>
         </Container>
