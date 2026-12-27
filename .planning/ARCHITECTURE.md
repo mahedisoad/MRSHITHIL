@@ -89,10 +89,10 @@ supabase/
 - **Supabase Auth:** Disable public signup in Supabase dashboard. Create admin user manually and set `profiles.role = 'admin'`.
 - **Helper SQL function:** `public.is_admin()` checks `EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND role = 'admin')`.
 - **RLS policies:** Every admin write/read policy requires `public.is_admin()`. Public `SELECT` limited to published/active/approved rows only.
-- **Public mutations:** Performed via validated server routes/actions (honeypot + Turnstile + rate limiting + Zod). `SUPABASE_SERVICE_ROLE_KEY` is strictly server-only (`import 'server-only'`).
+- **Public mutations:** Performed via validated server routes/actions (honeypot + Turnstile + rate limiting + Zod). `SUPABASE_SECRET_KEY` is strictly server-only (`import 'server-only'`).
 - **Uploads:** Restrict MIME types and size; convert to WebP (max 2000px wide) + thumbnail before storing in Supabase Storage.
 
 ## 8. Deployment Plan
 - **Target:** Cloudflare (Pages / Workers via OpenNext) or Netlify (free tier), **not** Vercel Hobby.
-- **Env vars:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
+- **Env vars:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`.
 - **Backup/Export:** Documented SQL (`pg_dump` / Supabase dashboard export) + Storage bucket export/sync process in Phase 10.

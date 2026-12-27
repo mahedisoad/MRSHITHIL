@@ -49,7 +49,7 @@ Derived from [PROMPT.md](file:///d:/Desktop/portfolio/PROMPT.md). **ADDENDUM rul
 - [ ] **REQ-MEDIA-02:** Validate file types and file sizes server-side/client-side.
 - [ ] **REQ-SEC-01 (ADDENDUM):** Disable public signup in Supabase Auth.
 - [ ] **REQ-SEC-02 (ADDENDUM):** All admin RLS policies explicitly check an admin role (`profiles.role = 'admin'`).
-- [ ] **REQ-SEC-03:** Public read access only for published/approved content. Never expose `SUPABASE_SERVICE_ROLE_KEY` to client code.
+- [ ] **REQ-SEC-03:** Public read access only for published/approved content. Never expose `SUPABASE_SECRET_KEY` to client code.
 - [ ] **REQ-SEC-04:** Server-side input validation (e.g. Zod), XSS protection, and rate limiting.
 - [ ] **REQ-SEO-01:** Dynamic page titles, meta descriptions (per-project SEO fields), Open Graph metadata, `sitemap.xml`, `robots.txt`, structured data, lazy loading, semantic HTML.
 - [ ] **REQ-DEPLOY-01 (ADDENDUM):** Deploy on **Cloudflare** or **Netlify** (not Vercel Hobby).
