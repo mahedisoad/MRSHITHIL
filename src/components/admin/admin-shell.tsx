@@ -20,7 +20,9 @@ import {
   X,
   ExternalLink,
   Compass,
+  LogOut,
 } from "lucide-react";
+import { signOutAction } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
 
 interface AdminNavItem {
@@ -61,6 +63,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [drawerOpen]);
+
+  if (pathname === "/admin/login") {
+    return <>{children}</>;
+  }
 
   const currentItem = adminNavItems.find((item) =>
     item.href === "/admin"
@@ -138,14 +144,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
 
-      <div className="border-t border-white/15 p-4">
+      <div className="space-y-2 border-t border-white/15 p-4">
         <Link
           href="/"
-          className="flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-stormy-teal hover:border-stormy-teal"
+          className="flex items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-white/25 bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:border-stormy-teal hover:bg-stormy-teal"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           পাবলিক সাইট দেখুন
         </Link>
+        <form action={signOutAction}>
+          <button
+            type="submit"
+            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-white/20 px-3 py-2 text-xs font-medium text-white/85 transition-colors hover:border-danger hover:bg-danger hover:text-white"
+          >
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            লগআউট
+          </button>
+        </form>
       </div>
     </div>
   );
