@@ -41,3 +41,4 @@ Every public section, project, gallery image, category, service, pricing package
   - Contrast rule: never use small Stormy Teal text on Dust Grey.
 - **Menu & Homepage Order:** হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ (Testimonials sit just before যোগাযোগ).
 - **Section Surfaces:** Header (white, Dust Grey bottom border) → Hero (image with Graphite overlay, white text, Yale Blue button) → Projects (white) → Services (Dust Grey light opacity) → Pricing (white, featured package Yale Blue header) → About (Dust Grey light opacity) → Testimonials (white) → Contact CTA (Yale Blue, white text) → Footer (Graphite, white text).
+- **Admin-Editable Theme Colors:** Admin can edit `primary`, `accent`, `dark`, and `muted` theme colors in Website Settings. Stored in `site_settings` (`theme_colors` JSONB), applied as CSS variables, hex-validated, low-contrast warned, with a **Reset to default** option.

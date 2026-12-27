@@ -892,3 +892,4 @@ The final result must be a complete, maintainable, database-driven Bengali archi
   - Contact CTA: Yale Blue, white text
   - Footer: Graphite, white text
 - Menu & homepage order: হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ (Testimonials sit just before যোগাযোগ).
+- Admin-editable theme colors: Admin can change theme colors (`primary`, `accent`, `dark`, `muted`) in Website Settings. Store them in `site_settings`, apply them as CSS variables at runtime, validate hex values, warn on low contrast, and provide a "Reset to default" button.

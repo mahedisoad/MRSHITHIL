@@ -8,6 +8,7 @@ Derived from [PROMPT.md](file:///d:/Desktop/portfolio/PROMPT.md). **ADDENDUM rul
 - [ ] **REQ-RESP-01:** Mobile-first responsive design across desktop, laptop, tablet, and mobile with no horizontal overflow.
 - [ ] **REQ-HOME-01:** Dynamic homepage sections in order: Hero, Projects (white), Services (Dust Grey light opacity), Pricing (white, featured Yale Blue header), About (Dust Grey light opacity), Testimonials (white), Contact CTA (Yale Blue, white text), Footer (Graphite, white text).
 - [ ] **REQ-DESIGN-01:** Color system strictly via CSS variables in `globals.css` (`#ffffff`, `#353535` Graphite, `#284b63` Yale Blue, `#3c6e71` Stormy Teal, `#d9d9d9` Dust Grey) with no hardcoded hex in components and no small Stormy Teal text on Dust Grey.
+- [ ] **REQ-DESIGN-02 (ADDENDUM):** Admin can change theme colors (`primary`, `accent`, `dark`, `muted`) in Website Settings, stored in `site_settings` (`theme_colors` JSONB), applied as CSS variables, with hex validation, low-contrast warnings, and a "Reset to default" button.
 - [ ] **REQ-NAV-01:** Menu order: হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ.
 - [ ] **REQ-HOME-02:** Admin can enable/disable individual homepage sections and edit their content.
 - [ ] **REQ-ABOUT-01:** Dedicated About page (bio, experience, skills/specializations, background, work approach, social links, profile image) — fully Admin-editable.
