@@ -34,7 +34,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   logo_url: null,
   favicon_url: null,
   profile_image_url: null,
-  hero_heading: "আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন",
+  hero_heading: "আর্কিটেকচারাল ডিজাইন ও 3D ভিজ্যুয়ালাইজেশন",
   hero_description: "",
   hero_image_url: null,
   experience_text: "",
@@ -58,7 +58,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   copyright_text: "",
   seo_title: "আর্কিটেকচার পোর্টফোলিও",
   seo_description:
-    "আর্কিটেকচারাল ডিজাইন এবং ৩ডি ভিজ্যুয়ালাইজেশন পোর্টফোলিও ওয়েবসাইট।",
+    "আর্কিটেকচারাল ডিজাইন এবং 3D ভিজ্যুয়ালাইজেশন পোর্টফোলিও ওয়েবসাইট।",
   updated_at: "",
 };
 

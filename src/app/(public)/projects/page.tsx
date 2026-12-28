@@ -20,7 +20,7 @@ export default async function ProjectsPage() {
         <SectionHeader
           eyebrow="পোর্টফোলিও"
           title="প্রজেক্টসমূহ"
-          description="নির্বাচিত আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন কাজগুলোর সংগ্রহ।"
+          description="নির্বাচিত আর্কিটেকচারাল ডিজাইন ও 3D ভিজ্যুয়ালাইজেশন কাজগুলোর সংগ্রহ।"
         />
 
         {projects.length > 0 ? (

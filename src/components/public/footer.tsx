@@ -65,7 +65,7 @@ export function PublicFooter({ settings }: PublicFooterProps) {
             </Link>
             <p className="max-w-sm text-sm text-white/80">
               {settings.footer_text?.trim() ||
-                "আর্কিটেকচারাল ডিজাইন ও ৩ডি ভিজ্যুয়ালাইজেশন সেবা। আধুনিক, কার্যকর ও নান্দনিক গৃহনকশা সমাধান।"}
+                "আর্কিটেকচারাল ডিজাইন ও 3D ভিজ্যুয়ালাইজেশন সেবা। আধুনিক, কার্যকর ও নান্দনিক গৃহনকশা সমাধান।"}
             </p>
           </div>
 

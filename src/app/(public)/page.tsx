@@ -87,7 +87,7 @@ export default async function HomePage() {
                     </span>
                   ) : null}
 
-                  <h1 className="text-3xl font-bold text-white sm:text-5xl lg:text-[3.25rem]">
+                  <h1 className="text-3xl font-bold leading-[1.3] text-white sm:text-5xl sm:leading-[1.3] lg:text-[3.25rem] lg:leading-[1.3]">
                     {settings.hero_heading}
                   </h1>
 
@@ -112,7 +112,7 @@ export default async function HomePage() {
 
                   <p className="mt-5 max-w-2xl text-base text-white/85 sm:text-lg">
                     {settings.hero_description?.trim() ||
-                      "আধুনিক ও কার্যকর গৃহনকশা, এক্সটেরিয়র-ইন্টেরিয়র ভিজ্যুয়ালাইজেশন এবং বাস্তবসম্মত ৩ডি রেন্ডারিং সমাধান।"}
+                      "আধুনিক ও কার্যকর গৃহনকশা, এক্সটেরিয়র-ইন্টেরিয়র ভিজ্যুয়ালাইজেশন এবং বাস্তবসম্মত 3D রেন্ডারিং সমাধান।"}
                   </p>
 
                   <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -176,7 +176,7 @@ export default async function HomePage() {
               <SectionHeader
                 eyebrow="পোর্টফোলিও"
                 title="নির্বাচিত প্রজেক্টসমূহ"
-                description="সম্পন্ন ও চলমান নির্বাচিত আর্কিটেকচারাল এবং ৩ডি ভিজ্যুয়ালাইজেশন কাজগুলোর সংক্ষিপ্ত ঝলক।"
+                description="সম্পন্ন ও চলমান নির্বাচিত আর্কিটেকচারাল এবং 3D ভিজ্যুয়ালাইজেশন কাজগুলোর সংক্ষিপ্ত ঝলক।"
                 action={
                   <Link
                     href="/projects"
@@ -217,7 +217,7 @@ export default async function HomePage() {
               <SectionHeader
                 eyebrow="সেবাসমূহ"
                 title="প্রধান সেবার সংক্ষিপ্ত বিবরণ"
-                description="বাসা ও বাণিজ্যিক স্থাপনার জন্য পূর্ণাঙ্গ নকশা এবং ৩ডি ভিজ্যুয়ালাইজেশন সেবা।"
+                description="বাসা ও বাণিজ্যিক স্থাপনার জন্য পূর্ণাঙ্গ নকশা এবং 3D ভিজ্যুয়ালাইজেশন সেবা।"
                 action={
                   <Link
                     href="/services"
@@ -446,7 +446,7 @@ export default async function HomePage() {
                     </div>
                   ) : (
                     <p className="mt-2 text-sm text-ink-muted">
-                      {settings.headline || "আর্কিটেকচার ও ৩ডি ভিজ্যুয়ালাইজেশন"}
+                      {settings.headline || "আর্কিটেকচার ও 3D ভিজ্যুয়ালাইজেশন"}
                     </p>
                   )}
                 </Card>
@@ -547,7 +547,7 @@ export default async function HomePage() {
                 আপনার পরবর্তী প্রজেক্ট নিয়ে কথা বলতে চান?
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-sm text-white/85 sm:text-base">
-                আপনার স্বপ্নের বাড়ি বা স্থাপনার নকশা ও ৩ডি ভিজ্যুয়ালাইজেশন সম্পর্কে
+                আপনার স্বপ্নের বাড়ি বা স্থাপনার নকশা ও 3D ভিজ্যুয়ালাইজেশন সম্পর্কে
                 আলোচনা করতে যোগাযোগ করুন।
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

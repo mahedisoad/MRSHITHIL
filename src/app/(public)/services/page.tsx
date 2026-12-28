@@ -23,7 +23,7 @@ export default async function ServicesPage() {
         <SectionHeader
           eyebrow="সেবা"
           title="প্রদানকৃত সেবাসমূহ"
-          description="আবাসিক ও বাণিজ্যিক স্থাপনার জন্য নকশা ও ৩ডি ভিজ্যুয়ালাইজেশন সেবা।"
+          description="আবাসিক ও বাণিজ্যিক স্থাপনার জন্য নকশা ও 3D ভিজ্যুয়ালাইজেশন সেবা।"
         />
 
         {services.length > 0 ? (

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: "%s | আর্কিটেকচার পোর্টফোলিও",
   },
   description:
-    "আর্কিটেকচারাল ডিজাইন এবং ৩ডি ভিজ্যুয়ালাইজেশন পোর্টফোলিও ওয়েবসাইট।",
+    "আর্কিটেকচারাল ডিজাইন এবং 3D ভিজ্যুয়ালাইজেশন পোর্টফোলিও ওয়েবসাইট।",
 };
 
 export default function RootLayout({
