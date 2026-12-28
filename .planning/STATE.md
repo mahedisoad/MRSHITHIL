@@ -1,7 +1,7 @@
 # State
 
-- **Current Phase:** Phase 2 code & migrations complete — awaiting user Supabase SQL setup, auth test, and approval
-- **Last Completed Step:** Executed **Phase 2: Database schema, Supabase configuration, and authentication**
-- **Active Blockers:** User needs to run `0001_schema.sql`, `0002_rls.sql`, `0003_storage.sql`, and `seed.sql` in Supabase SQL Editor, disable public signup, and promote the first admin user (see [SUPABASE_SETUP.md](file:///d:/Desktop/portfolio/docs/SUPABASE_SETUP.md)).
-- **Git Baseline:** Phase 2 committed on `main`
-- **Next Action:** Wait for user approval after Supabase setup & verification before planning/executing **Phase 3**.
+- **Current Phase:** Phase 2 complete (manual login/logout verified) — ready for **Phase 3**
+- **Last Completed Step:** Completed and verified **Phase 2: Database schema, Supabase configuration, and authentication** (migrations `0001`–`0004` + `seed.sql` + admin login/logout verified)
+- **Active Blockers:** None. (Cloudflare Turnstile keys will be used starting in Phase 6.)
+- **Git Baseline:** Phase 2 complete on `main`
+- **Next Action:** Upon user request, plan/execute **Phase 3: Public website and dynamic homepage**.
