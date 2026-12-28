@@ -8,24 +8,37 @@ import { Container } from "@/components/ui/container";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { href: "/", label: "হোম" },
-  { href: "/projects", label: "প্রজেক্ট" },
-  { href: "/services", label: "সেবা" },
-  { href: "/pricing", label: "মূল্য তালিকা" },
-  { href: "/about", label: "আমার সম্পর্কে" },
-  { href: "/contact", label: "যোগাযোগ" },
-];
+const DEFAULT_NAV_LABELS: Record<string, string> = {
+  home: "হোম",
+  projects: "প্রজেক্ট",
+  services: "সেবা",
+  pricing: "মূল্য তালিকা",
+  about: "আমার সম্পর্কে",
+  contact: "যোগাযোগ",
+};
 
 export interface PublicHeaderProps {
   siteName?: string;
+  logoUrl?: string | null;
+  navLabels?: Record<string, string>;
 }
 
 export function PublicHeader({
   siteName = "আর্কিটেকচার পোর্টফোলিও",
+  logoUrl = null,
+  navLabels = {},
 }: PublicHeaderProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const navItems = [
+    { href: "/", label: navLabels.home || DEFAULT_NAV_LABELS.home },
+    { href: "/projects", label: navLabels.projects || DEFAULT_NAV_LABELS.projects },
+    { href: "/services", label: navLabels.services || DEFAULT_NAV_LABELS.services },
+    { href: "/pricing", label: navLabels.pricing || DEFAULT_NAV_LABELS.pricing },
+    { href: "/about", label: navLabels.about || DEFAULT_NAV_LABELS.about },
+    { href: "/contact", label: navLabels.contact || DEFAULT_NAV_LABELS.contact },
+  ];
 
   useEffect(() => {
     setMenuOpen(false);
@@ -48,9 +61,18 @@ export function PublicHeader({
             href="/"
             className="flex min-w-0 items-center gap-2.5 text-ink transition-opacity hover:opacity-80"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-border-strong bg-surface text-accent">
-              <Compass className="h-5 w-5" aria-hidden="true" />
-            </span>
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={logoUrl}
+                alt={siteName}
+                className="h-9 w-9 shrink-0 rounded-[var(--radius-sm)] object-contain"
+              />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-border-strong bg-surface text-accent">
+                <Compass className="h-5 w-5" aria-hidden="true" />
+              </span>
+            )}
             <span className="truncate text-base font-semibold sm:text-lg">
               {siteName}
             </span>
