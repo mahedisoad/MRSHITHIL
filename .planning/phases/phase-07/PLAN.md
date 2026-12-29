@@ -5,7 +5,7 @@
 ## Scope
 
 ### In Scope
-- **New Migration (`supabase/migrations/0010_testimonials_reorder_rpc.sql`):**
+- **New Migration (`supabase/migrations/0010_testimonials_and_contact_constraints.sql`):**
   - `public.admin_reorder_testimonials(ordered_ids uuid[])` (`SECURITY DEFINER`, fixed `search_path = public`, enforces `public.is_admin()`, validates every ID appears once, atomic `sort_order` update).
   - `REVOKE ALL` from `PUBLIC`, `anon`; `GRANT EXECUTE` to `authenticated`, `service_role`.
 - **Admin i18n (`src/lib/i18n/dictionaries/bn.ts` & `en.ts`) & `AdminShell`:**
@@ -30,7 +30,7 @@
 - Deployment & backup/export guide → **Phase 10**.
 
 ## Planned Tasks
-1. Create `supabase/migrations/0010_testimonials_reorder_rpc.sql` and update `docs/SUPABASE_SETUP.md`.
+1. Create `supabase/migrations/0010_testimonials_and_contact_constraints.sql` and update `docs/SUPABASE_SETUP.md`.
 2. Extend `bn.ts` and `en.ts` with `testimonials` and `messages` keys; enable links in `AdminShell`.
 3. Build Testimonials CRUD: `admin-testimonials.ts`, `testimonials/actions.ts`, `TestimonialManager`, `/admin/testimonials/page.tsx`.
 4. Build Public Contact: `POST /api/contact`, `ContactForm`, and update `/contact/page.tsx`.

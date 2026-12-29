@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -41,25 +41,50 @@ export function TestimonialManager({
   const [testimonials, setTestimonials] =
     useState<TestimonialRow[]>(initialTestimonials);
   const [editing, setEditing] = useState<TestimonialRow | null>(null);
+  const editSessionRef = useRef(0);
+  const [editSession, setEditSession] = useState(0);
   const [formResetNonce, setFormResetNonce] = useState(0);
   const [busyIds, setBusyIds] = useState<string[]>([]);
   const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
     setTestimonials(initialTestimonials);
+    setEditing((current) => {
+      if (!current) return null;
+      const updated = initialTestimonials.find((item) => item.id === current.id);
+      if (!updated) return current;
+      if (
+        updated.is_published === current.is_published &&
+        updated.sort_order === current.sort_order
+      ) {
+        return current;
+      }
+      return {
+        ...current,
+        is_published: updated.is_published,
+        sort_order: updated.sort_order,
+      };
+    });
   }, [initialTestimonials]);
 
   const startEdit = (item: TestimonialRow) => {
+    const nextSession = ++editSessionRef.current;
+    setEditSession(nextSession);
     setEditing(item);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const cancelEdit = () => {
+    const nextSession = ++editSessionRef.current;
+    setEditSession(nextSession);
     setEditing(null);
     setFormResetNonce((n) => n + 1);
   };
 
-  const handleSaved = () => {
+  const handleSaved = (sessionToken: number) => {
+    if (editSessionRef.current !== sessionToken) return;
+    const nextSession = ++editSessionRef.current;
+    setEditSession(nextSession);
     setEditing(null);
     setFormResetNonce((n) => n + 1);
   };
@@ -72,7 +97,15 @@ export function TestimonialManager({
         !item.is_published
       );
       if (res.error) toast.error(res.error);
-      else if (res.success) toast.success(res.success);
+      else if (res.success) {
+        const nextPublished = !item.is_published;
+        setEditing((current) =>
+          current && current.id === item.id
+            ? { ...current, is_published: nextPublished }
+            : current
+        );
+        toast.success(res.success);
+      }
     } finally {
       setBusyIds((prev) => prev.filter((id) => id !== item.id));
     }
@@ -95,8 +128,17 @@ export function TestimonialManager({
         setTestimonials(previous);
         toast.error(res.error);
       } else if (res.success) {
+        setEditing((current) => {
+          if (!current) return null;
+          const nextIdx = next.findIndex((item) => item.id === current.id);
+          if (nextIdx === -1 || nextIdx === current.sort_order) return current;
+          return { ...current, sort_order: nextIdx };
+        });
         toast.success(res.success);
       }
+    } catch {
+      setTestimonials(previous);
+      toast.error(t.testimonials.messages.reorderError);
     } finally {
       setIsReordering(false);
     }
@@ -106,12 +148,16 @@ export function TestimonialManager({
     if (!window.confirm(t.testimonials.confirmDelete(item.client_name))) {
       return;
     }
+    const initiatedSession = editSessionRef.current;
+    const wasEditingItem = editing?.id === item.id;
     setBusyIds((prev) => [...prev, item.id]);
     try {
       const res = await deleteTestimonialAction(item.id);
       if (res.error) toast.error(res.error);
       else if (res.success) {
-        if (editing?.id === item.id) cancelEdit();
+        if (wasEditingItem && editSessionRef.current === initiatedSession) {
+          cancelEdit();
+        }
         toast.success(res.success);
       }
     } finally {
@@ -124,6 +170,7 @@ export function TestimonialManager({
       <TestimonialForm
         key={editing ? `edit-${editing.id}` : `new-${formResetNonce}`}
         editing={editing}
+        sessionToken={editSession}
         defaultSortOrder={testimonials.length}
         onSaved={handleSaved}
         onCancel={cancelEdit}
@@ -271,13 +318,15 @@ export function TestimonialManager({
 
 function TestimonialForm({
   editing,
+  sessionToken,
   defaultSortOrder,
   onSaved,
   onCancel,
 }: {
   editing: TestimonialRow | null;
+  sessionToken: number;
   defaultSortOrder: number;
-  onSaved: () => void;
+  onSaved: (sessionToken: number) => void;
   onCancel: () => void;
 }) {
   const { t } = useAdminI18n();
@@ -289,13 +338,30 @@ function TestimonialForm({
   const [thumbUrl, setThumbUrl] = useState<string | null>(
     editing?.client_image_url ?? null
   );
+  const [sortOrder, setSortOrder] = useState<string>(
+    String(editing?.sort_order ?? defaultSortOrder)
+  );
+  const [isPublished, setIsPublished] = useState<boolean>(
+    editing ? editing.is_published : false
+  );
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, startSave] = useTransition();
+
+  useEffect(() => {
+    if (!editing) return;
+    setIsPublished(editing.is_published);
+  }, [editing?.id, editing?.is_published]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!editing) return;
+    setSortOrder(String(editing.sort_order));
+  }, [editing?.id, editing?.sort_order]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const targetId = editing?.id ?? null;
+    const initiatedSession = sessionToken;
 
     startSave(async () => {
       const res = targetId
@@ -307,7 +373,7 @@ function TestimonialForm({
         return;
       }
       if (res.success) toast.success(res.success);
-      onSaved();
+      onSaved(initiatedSession);
     });
   };
 
@@ -412,7 +478,8 @@ function TestimonialForm({
               type="number"
               min={0}
               disabled={isSaving}
-              defaultValue={editing?.sort_order ?? defaultSortOrder}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
             />
           </div>
         </div>
@@ -457,7 +524,8 @@ function TestimonialForm({
             name="is_published"
             type="checkbox"
             disabled={isSaving}
-            defaultChecked={editing ? editing.is_published : false}
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.target.checked)}
             className="h-4 w-4 rounded border-border-strong text-yale-blue"
           />
           <label

@@ -58,6 +58,8 @@ export function MessagesInbox({
       const res = await updateMessageStatusAction(id, nextStatus);
       if (res.error) toast.error(res.error);
       else if (res.success) toast.success(res.success);
+    } catch {
+      toast.error(t.messages.results.updateError);
     } finally {
       setBusyIds((prev) => prev.filter((item) => item !== id));
     }
@@ -70,6 +72,8 @@ export function MessagesInbox({
       const res = await deleteMessageAction(id);
       if (res.error) toast.error(res.error);
       else if (res.success) toast.success(res.success);
+    } catch {
+      toast.error(t.messages.results.deleteError);
     } finally {
       setBusyIds((prev) => prev.filter((item) => item !== id));
     }
@@ -148,6 +152,7 @@ export function MessagesInbox({
                         day: "numeric",
                         hour: "2-digit",
                         minute: "2-digit",
+                        timeZone: "Asia/Dhaka",
                       }
                     )}
                   </time>
