@@ -9,6 +9,33 @@ export const DEFAULT_THEME_COLORS: ThemeColors = {
   muted: "#d9d9d9",
 };
 
+const WHITE_HEX = "#ffffff";
+
+function relativeLuminance(hex: string): number {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) =>
+    c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+/**
+ * Computes WCAG 2.1 contrast ratio between two 6-digit hex colors.
+ */
+export function contrastRatio(
+  hexA: string,
+  hexB: string = WHITE_HEX
+): number | null {
+  if (!HEX_COLOR_RE.test(hexA) || !HEX_COLOR_RE.test(hexB)) return null;
+  const l1 = relativeLuminance(hexA);
+  const l2 = relativeLuminance(hexB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 /**
  * Validates theme_colors from site_settings and returns safe CSS variable
  * overrides. Falls back to default palette values when a color is invalid.

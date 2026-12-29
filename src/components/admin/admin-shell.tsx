@@ -57,10 +57,10 @@ const adminNavItems: AdminNavItem[] = [
   { href: "/admin/comments", labelKey: "comments", icon: MessageSquare },
   { href: "/admin/testimonials", labelKey: "testimonials", icon: Quote },
   { href: "/admin/messages", labelKey: "messages", icon: Mail },
-  { href: "/admin/titles", labelKey: "titles", icon: Briefcase, readyInPhase: 8 },
-  { href: "/admin/media", labelKey: "media", icon: ImageIcon, readyInPhase: 8 },
-  { href: "/admin/settings", labelKey: "settings", icon: Settings, readyInPhase: 8 },
-  { href: "/admin/account", labelKey: "account", icon: UserCog, readyInPhase: 8 },
+  { href: "/admin/titles", labelKey: "titles", icon: Briefcase },
+  { href: "/admin/media", labelKey: "media", icon: ImageIcon },
+  { href: "/admin/settings", labelKey: "settings", icon: Settings },
+  { href: "/admin/account", labelKey: "account", icon: UserCog },
 ];
 
 export function AdminShell({
