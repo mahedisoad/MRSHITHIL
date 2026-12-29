@@ -893,3 +893,4 @@ The final result must be a complete, maintainable, database-driven Bengali archi
   - Footer: Graphite, white text
 - Menu & homepage order: হোম, প্রজেক্ট, সেবা, মূল্য তালিকা, আমার সম্পর্কে, যোগাযোগ (Testimonials sit just before যোগাযোগ).
 - Admin-editable theme colors: Admin can change theme colors (`primary`, `accent`, `dark`, `muted`) in Website Settings. Store them in `site_settings`, apply them as CSS variables at runtime, validate hex values, warn on low contrast, and provide a "Reset to default" button.
+- Admin বাংলা / English language switch: Admin panel only (including `/admin/login`) provides a `বাংলা | English` switch remembered in the `admin_locale` cookie (default `bn`). All admin labels, buttons, validation, confirm dialogs, and toast messages (including server action & upload messages) must live in `src/lib/i18n/dictionaries/bn.ts` and `en.ts`. Public website stays Bengali-only and unchanged.

@@ -7,15 +7,17 @@ import {
   getAdminCategories,
   getAdminProjectById,
 } from "@/lib/queries/admin-projects";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import { ProjectForm } from "@/components/admin/project-form";
 import { ProjectGalleryManager } from "@/components/admin/project-gallery-manager";
 import { buttonClasses } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "প্রজেক্ট সম্পাদনা",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getAdminT();
+  return { title: t.projects.editPageTitle };
+}
 
 export default async function EditProjectPage({
   params,
@@ -25,7 +27,11 @@ export default async function EditProjectPage({
   searchParams: Promise<{ created?: string }>;
 }) {
   await requireAdmin();
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id }, query, { t }] = await Promise.all([
+    params,
+    searchParams,
+    getAdminT(),
+  ]);
 
   const [{ project, images }, categories] = await Promise.all([
     getAdminProjectById(id),
@@ -45,7 +51,7 @@ export default async function EditProjectPage({
             className="inline-flex items-center gap-1.5 text-sm font-medium text-yale-blue hover:text-stormy-teal"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            প্রজেক্ট তালিকায় ফিরুন
+            {t.projects.backToList}
           </Link>
           <h2 className="mt-2 text-xl font-semibold text-graphite sm:text-2xl">
             {project.title}
@@ -58,7 +64,7 @@ export default async function EditProjectPage({
             target="_blank"
             className={buttonClasses({ variant: "outline", size: "sm" })}
           >
-            পাবলিক পেজ দেখুন
+            {t.projects.viewPublic}
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         ) : null}

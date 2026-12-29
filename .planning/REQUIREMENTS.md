@@ -4,7 +4,7 @@ Derived from [PROMPT.md](file:///d:/Desktop/portfolio/PROMPT.md). **ADDENDUM rul
 
 ## 1. Public Website & Localization
 - [ ] **REQ-LANG-01:** Public website and error/success/form messages entirely in Bengali (`Hind Siliguri` / `Noto Sans Bengali`).
-- [ ] **REQ-LANG-02:** Admin Dashboard uses Bengali labels wherever practical.
+- [ ] **REQ-LANG-02:** Admin Dashboard (including `/admin/login`) provides a `বাংলা | English` switch stored in `admin_locale` cookie (default `bn`), with all labels, buttons, validation, confirm dialogs, and server action toasts sourced from `bn.ts` / `en.ts` dictionaries. Public website stays Bengali-only.
 - [ ] **REQ-RESP-01:** Mobile-first responsive design across desktop, laptop, tablet, and mobile with no horizontal overflow.
 - [ ] **REQ-HOME-01:** Dynamic homepage sections in order: Hero, Projects (white), Services (Dust Grey light opacity), Pricing (white, featured Yale Blue header), About (Dust Grey light opacity), Testimonials (white), Contact CTA (Yale Blue, white text), Footer (Graphite, white text).
 - [ ] **REQ-DESIGN-01:** Color system strictly via CSS variables in `globals.css` (`#ffffff`, `#353535` Graphite, `#284b63` Yale Blue, `#3c6e71` Stormy Teal, `#d9d9d9` Dust Grey) with no hardcoded hex in components and no small Stormy Teal text on Dust Grey.

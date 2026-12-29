@@ -1,22 +1,43 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-
-const loginSchema = z.object({
-  email: z.string().trim().email("সঠিক ইমেইল ঠিকানা লিখুন।"),
-  password: z.string().min(6, "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"),
-});
+import {
+  ADMIN_LOCALE_COOKIE,
+  normalizeAdminLocale,
+  type AdminLocale,
+} from "@/lib/i18n/admin";
+import { getAdminT } from "@/lib/i18n/admin-server";
 
 export interface LoginActionState {
   error?: string;
+}
+
+export async function setAdminLocaleAction(locale: AdminLocale) {
+  const safeLocale = normalizeAdminLocale(locale);
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_LOCALE_COOKIE, safeLocale, {
+    path: "/admin",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+  revalidatePath("/admin", "layout");
 }
 
 export async function signInAction(
   _prevState: LoginActionState,
   formData: FormData
 ): Promise<LoginActionState> {
+  const { t } = await getAdminT();
+
+  const loginSchema = z.object({
+    email: z.string().trim().email(t.login.errors.invalidEmail),
+    password: z.string().min(6, t.login.errors.shortPassword),
+  });
+
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -24,8 +45,7 @@ export async function signInAction(
 
   if (!parsed.success) {
     return {
-      error:
-        parsed.error.issues[0]?.message ?? "ইমেইল ও পাসওয়ার্ড সঠিকভাবে দিন।",
+      error: parsed.error.issues[0]?.message ?? t.login.errors.invalidForm,
     };
   }
 
@@ -34,7 +54,7 @@ export async function signInAction(
     supabase = await createClient();
   } catch {
     return {
-      error: "সার্ভার কনফিগারেশন অসম্পূর্ণ। Supabase পরিবেশ ভেরিয়েবল যাচাই করুন।",
+      error: t.login.errors.serverConfig,
     };
   }
 
@@ -45,7 +65,7 @@ export async function signInAction(
 
   if (error || !data.user) {
     return {
-      error: "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
+      error: t.login.errors.badCredentials,
     };
   }
 
@@ -58,7 +78,7 @@ export async function signInAction(
   if (profile?.role !== "admin") {
     await supabase.auth.signOut();
     return {
-      error: "এই অ্যাকাউন্টটির অ্যাডমিন প্রবেশাধিকার নেই।",
+      error: t.login.errors.unauthorized,
     };
   }
 

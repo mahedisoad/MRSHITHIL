@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminCategories } from "@/lib/queries/admin-projects";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import { CategoryManager } from "@/components/admin/category-manager";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "ক্যাটাগরি পরিচালনা",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getAdminT();
+  return { title: t.categories.pageTitle };
+}
 
 export default async function AdminCategoriesPage() {
-  await requireAdmin();
-  const categories = await getAdminCategories();
+  const [, categories, { t }] = await Promise.all([
+    requireAdmin(),
+    getAdminCategories(),
+    getAdminT(),
+  ]);
 
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-xl font-semibold text-graphite sm:text-2xl">
-          প্রজেক্ট ক্যাটাগরি
+          {t.categories.heading}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          নতুন ক্যাটাগরি যোগ, সম্পাদনা এবং প্রদর্শনের ক্রম নির্ধারণ করুন।
-        </p>
+        <p className="mt-1 text-sm text-ink-muted">{t.categories.subtitle}</p>
       </div>
       <CategoryManager categories={categories} />
     </div>

@@ -71,6 +71,7 @@ supabase/
 - `/contact` — DB-backed inquiry form + social/Fiverr + WhatsApp button
 
 ## 6. Admin Dashboard Structure (`/admin`)
+- **Admin i18n:** `admin_locale` cookie (`'bn' | 'en'`, default `'bn'`) toggled via `AdminLanguageSwitch` (including `/admin/login`). All labels, validation, confirms, and server action/upload messages live in `src/lib/i18n/dictionaries/{bn,en}.ts` and are read via `getAdminT()` (server) / `useAdminI18n()` (client).
 - `/admin/login` — Email/password login (no public signup)
 - `/admin` — Overview KPIs (explicitly separating initial vs. actual views & ratings)
 - `/admin/projects` & `/admin/projects/[id]` — CRUD, English slug, gallery upload/reorder/cover

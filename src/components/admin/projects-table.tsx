@@ -9,6 +9,7 @@ import {
   toggleProjectFeaturedAction,
   toggleProjectPublishAction,
 } from "@/app/admin/projects/actions";
+import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export function ProjectsTable({
 }: {
   projects: AdminProjectListItem[];
 }) {
+  const { locale, t } = useAdminI18n();
   const router = useRouter();
   const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -33,12 +35,8 @@ export function ProjectsTable({
       const res = await toggleProjectPublishAction(project.id, next);
       setBusyId(null);
       if (res.error) toast.error(res.error);
-      else {
-        toast.success(
-          next === "published"
-            ? "প্রজেক্টটি প্রকাশ করা হয়েছে।"
-            : "প্রজেক্টটি খসড়া অবস্থায় নেওয়া হয়েছে।"
-        );
+      else if (res.success) {
+        toast.success(res.success);
         router.refresh();
       }
     });
@@ -61,9 +59,7 @@ export function ProjectsTable({
   };
 
   const handleDelete = (project: AdminProjectListItem) => {
-    const confirmed = window.confirm(
-      `আপনি কি নিশ্চিতভাবে "${project.title}" প্রজেক্টটি এবং এর অব্যবহৃত ছবিসমূহ মুছে ফেলতে চান?`
-    );
+    const confirmed = window.confirm(t.projects.confirmDelete(project.title));
     if (!confirmed) return;
 
     setBusyId(project.id);
@@ -81,15 +77,13 @@ export function ProjectsTable({
   if (projects.length === 0) {
     return (
       <Card className="border-dashed border-dust-grey bg-white p-12 text-center">
-        <p className="text-base font-medium text-graphite">
-          এখনো কোনো প্রজেক্ট তৈরি করা হয়নি
-        </p>
+        <p className="text-base font-medium text-graphite">{t.projects.empty}</p>
         <div className="mt-4">
           <Link
             href="/admin/projects/new"
             className={buttonClasses({ variant: "primary", size: "md" })}
           >
-            প্রথম প্রজেক্ট তৈরি করুন
+            {t.projects.createFirst}
           </Link>
         </div>
       </Card>
@@ -135,21 +129,27 @@ export function ProjectsTable({
                       project.status === "published" ? "success" : "neutral"
                     }
                   >
-                    {project.status === "published" ? "প্রকাশিত" : "খসড়া"}
+                    {project.status === "published"
+                      ? t.projects.statusPublished
+                      : t.projects.statusDraft}
                   </Badge>
                   {project.is_featured ? (
-                    <Badge variant="warning">নির্বাচিত</Badge>
+                    <Badge variant="warning">{t.projects.featuredBadge}</Badge>
                   ) : null}
                 </div>
 
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                  <span>স্লাগ: {project.slug}</span>
+                  <span>
+                    {t.projects.slugMeta} {project.slug}
+                  </span>
                   {project.category_name ? (
-                    <span>ক্যাটাগরি: {project.category_name}</span>
+                    <span>
+                      {t.projects.categoryMeta} {project.category_name}
+                    </span>
                   ) : null}
                   <span className="inline-flex items-center gap-1">
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    {formatBnNumber(totalViews)}
+                    {locale === "bn" ? formatBnNumber(totalViews) : totalViews}
                   </span>
                 </p>
               </div>
@@ -167,8 +167,8 @@ export function ProjectsTable({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : null}
                 {project.status === "published"
-                  ? "অপ্রকাশিত করুন"
-                  : "প্রকাশ করুন"}
+                  ? t.projects.unpublishBtn
+                  : t.projects.publishBtn}
               </Button>
 
               <Button
@@ -186,7 +186,9 @@ export function ProjectsTable({
                   }
                   aria-hidden="true"
                 />
-                {project.is_featured ? "ফিচার্ড" : "ফিচার্ড করুন"}
+                {project.is_featured
+                  ? t.projects.featuredBtn
+                  : t.projects.featureBtn}
               </Button>
 
               <Link
@@ -194,7 +196,7 @@ export function ProjectsTable({
                 className={buttonClasses({ variant: "outline", size: "sm" })}
               >
                 <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                সম্পাদনা
+                {t.common.edit}
               </Link>
 
               {project.status === "published" ? (
@@ -202,7 +204,7 @@ export function ProjectsTable({
                   href={`/projects/${encodeURIComponent(project.slug)}`}
                   target="_blank"
                   className={buttonClasses({ variant: "ghost", size: "sm" })}
-                  aria-label="পাবলিক পেজ দেখুন"
+                  aria-label={t.projects.viewPublic}
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
@@ -214,7 +216,7 @@ export function ProjectsTable({
                 size="sm"
                 disabled={rowBusy}
                 onClick={() => handleDelete(project)}
-                aria-label="প্রজেক্ট মুছুন"
+                aria-label={t.common.delete}
                 className="text-danger hover:bg-danger/10 hover:text-danger"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

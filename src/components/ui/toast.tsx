@@ -25,7 +25,13 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-export function ToastProvider({ children }: { children: React.ReactNode }) {
+export function ToastProvider({
+  children,
+  closeLabel = "বিজ্ঞপ্তি বন্ধ করুন",
+}: {
+  children: React.ReactNode;
+  closeLabel?: string;
+}) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismiss = useCallback((id: string) => {
@@ -85,7 +91,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              aria-label="বিজ্ঞপ্তি বন্ধ করুন"
+              aria-label={closeLabel}
               className="rounded p-0.5 text-ink-muted hover:text-graphite"
             >
               <X className="h-4 w-4" aria-hidden="true" />

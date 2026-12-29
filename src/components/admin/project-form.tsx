@@ -7,6 +7,7 @@ import {
   updateProjectAction,
   type ProjectActionState,
 } from "@/app/admin/projects/actions";
+import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,7 @@ export function ProjectForm({
   project?: ProjectRow;
   justCreated?: boolean;
 }) {
+  const { t } = useAdminI18n();
   const toast = useToast();
   const action = project
     ? updateProjectAction.bind(null, project.id)
@@ -53,9 +55,9 @@ export function ProjectForm({
 
   useEffect(() => {
     if (justCreated) {
-      toast.success("নতুন প্রজেক্ট তৈরি হয়েছে! এখন গ্যালারি ছবি আপলোড করতে পারেন।");
+      toast.success(t.projects.messages.justCreated);
     }
-  }, [justCreated, toast]);
+  }, [justCreated, toast, t.projects.messages.justCreated]);
 
   useEffect(() => {
     if (state.error) {
@@ -84,7 +86,7 @@ export function ProjectForm({
               htmlFor="proj-title"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              প্রজেক্ট শিরোনাম
+              {t.projects.form.titleLabel}
             </label>
             <Input
               id="proj-title"
@@ -92,7 +94,7 @@ export function ProjectForm({
               required
               disabled={isPending}
               defaultValue={project?.title ?? ""}
-              placeholder="প্রজেক্টের শিরোনাম লিখুন"
+              placeholder={t.projects.form.titlePlaceholder}
               onChange={(e) => {
                 if (!project && !slugTouched) {
                   setSlug(toEnglishSlug(e.target.value));
@@ -106,7 +108,7 @@ export function ProjectForm({
               htmlFor="proj-slug"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              ইংরেজি URL স্লাগ
+              {t.projects.form.slugLabel}
             </label>
             <Input
               id="proj-slug"
@@ -118,11 +120,10 @@ export function ProjectForm({
                 setSlugTouched(true);
                 setSlug(toEnglishSlug(e.target.value));
               }}
-              placeholder="modern-duplex-house"
+              placeholder={t.projects.form.slugPlaceholder}
             />
             <p className="mt-1 text-xs text-ink-muted">
-              লিঙ্ক হবে: /projects/{slug || "example-slug"} — শুধুমাত্র ছোট হাতের
-              ইংরেজি অক্ষর (a-z), সংখ্যা (0-9) ও হাইফেন (-) ব্যবহার করুন।
+              {t.projects.form.slugHelp(slug)}
             </p>
           </div>
         </div>
@@ -133,7 +134,7 @@ export function ProjectForm({
               htmlFor="proj-category"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              ক্যাটাগরি
+              {t.projects.form.categoryLabel}
             </label>
             <select
               id="proj-category"
@@ -142,7 +143,7 @@ export function ProjectForm({
               defaultValue={project?.category_id ?? ""}
               className="min-h-11 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
             >
-              <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+              <option value="">{t.projects.form.categoryEmpty}</option>
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.id}>
                   {cat.name}
@@ -156,7 +157,7 @@ export function ProjectForm({
               htmlFor="proj-status"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              প্রকাশের অবস্থা
+              {t.projects.form.statusLabel}
             </label>
             <select
               id="proj-status"
@@ -170,8 +171,10 @@ export function ProjectForm({
               }
               className="min-h-11 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
             >
-              <option value="draft">খসড়া (Draft)</option>
-              <option value="published">প্রকাশিত (Published)</option>
+              <option value="draft">{t.projects.form.statusDraftOpt}</option>
+              <option value="published">
+                {t.projects.form.statusPublishedOpt}
+              </option>
             </select>
           </div>
 
@@ -180,7 +183,7 @@ export function ProjectForm({
               htmlFor="proj-order"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              প্রদর্শনের ক্রম
+              {t.projects.form.orderLabel}
             </label>
             <Input
               id="proj-order"
@@ -208,13 +211,12 @@ export function ProjectForm({
               htmlFor="proj-featured"
               className="text-sm font-medium text-graphite"
             >
-              হোমপেজে নির্বাচিত (Featured) হিসেবে দেখান
+              {t.projects.form.featuredLabel}
             </label>
           </div>
           {featuredVal && statusVal === "draft" ? (
             <p className="rounded-[var(--radius-sm)] border border-yale-blue/25 bg-yale-blue/10 px-3 py-2 text-xs text-yale-blue">
-              লক্ষ্য করুন: প্রজেক্টটি এখনো খসড়া (Draft) অবস্থায় আছে। প্রকাশ করার
-              পরই এটি হোমপেজের নির্বাচিত অংশে প্রদর্শিত হবে।
+              {t.projects.form.featuredDraftWarning}
             </p>
           ) : null}
         </div>
@@ -224,7 +226,7 @@ export function ProjectForm({
             htmlFor="proj-short"
             className="mb-1.5 block text-sm font-medium text-graphite"
           >
-            সংক্ষিপ্ত বিবরণ
+            {t.projects.form.shortDescLabel}
           </label>
           <Textarea
             id="proj-short"
@@ -232,7 +234,7 @@ export function ProjectForm({
             disabled={isPending}
             className="min-h-20"
             defaultValue={project?.short_description ?? ""}
-            placeholder="প্রজেক্ট কার্ডে প্রদর্শনের জন্য ১-২ লাইনের বিবরণ..."
+            placeholder={t.projects.form.shortDescPlaceholder}
           />
         </div>
 
@@ -241,7 +243,7 @@ export function ProjectForm({
             htmlFor="proj-desc"
             className="mb-1.5 block text-sm font-medium text-graphite"
           >
-            বিস্তারিত বিবরণ
+            {t.projects.form.descLabel}
           </label>
           <Textarea
             id="proj-desc"
@@ -249,7 +251,7 @@ export function ProjectForm({
             disabled={isPending}
             className="min-h-36"
             defaultValue={project?.description ?? ""}
-            placeholder="প্রজেক্টের নকশা, ধারণা ও বৈশিষ্ট্য সম্পর্কে বিস্তারিত লিখুন..."
+            placeholder={t.projects.form.descPlaceholder}
           />
         </div>
 
@@ -259,14 +261,14 @@ export function ProjectForm({
               htmlFor="proj-location"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              অবস্থান (ঐচ্ছিক)
+              {t.projects.form.locationLabel}
             </label>
             <Input
               id="proj-location"
               name="location"
               disabled={isPending}
               defaultValue={project?.location ?? ""}
-              placeholder="যেমন: ঢাকা, বাংলাদেশ"
+              placeholder={t.projects.form.locationPlaceholder}
             />
           </div>
 
@@ -275,14 +277,14 @@ export function ProjectForm({
               htmlFor="proj-design-type"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              ডিজাইনের ধরন (ঐচ্ছিক)
+              {t.projects.form.designTypeLabel}
             </label>
             <Input
               id="proj-design-type"
               name="design_type"
               disabled={isPending}
               defaultValue={project?.design_type ?? ""}
-              placeholder="যেমন: আবাসিক ডুপ্লেক্স"
+              placeholder={t.projects.form.designTypePlaceholder}
             />
           </div>
 
@@ -291,7 +293,7 @@ export function ProjectForm({
               htmlFor="proj-date"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              সম্পন্নের তারিখ (ঐচ্ছিক)
+              {t.projects.form.dateLabel}
             </label>
             <Input
               id="proj-date"
@@ -306,7 +308,7 @@ export function ProjectForm({
         <div className="space-y-3 border-t border-dust-grey pt-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold text-graphite">
-              প্রজেক্টের অতিরিক্ত তথ্য (ঐচ্ছিক)
+              {t.projects.form.detailsHeading}
             </p>
             <Button
               type="button"
@@ -318,7 +320,7 @@ export function ProjectForm({
               }
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              সারি যোগ করুন
+              {t.projects.form.addDetailRow}
             </Button>
           </div>
           {details.map((item, idx) => (
@@ -326,7 +328,7 @@ export function ProjectForm({
               <div className="sm:col-span-5">
                 <Input
                   disabled={isPending}
-                  placeholder="শিরোনাম (যেমন: জমির পরিমাণ)"
+                  placeholder={t.projects.form.detailKeyPlaceholder}
                   value={item.key}
                   onChange={(e) =>
                     setDetails((prev) =>
@@ -340,7 +342,7 @@ export function ProjectForm({
               <div className="sm:col-span-6">
                 <Input
                   disabled={isPending}
-                  placeholder="মান (যেমন: ৫ কাঠা)"
+                  placeholder={t.projects.form.detailValPlaceholder}
                   value={item.value}
                   onChange={(e) =>
                     setDetails((prev) =>
@@ -357,7 +359,7 @@ export function ProjectForm({
                   variant="ghost"
                   size="sm"
                   disabled={isPending}
-                  aria-label="সারি মুছুন"
+                  aria-label={t.projects.form.removeDetailRow}
                   onClick={() =>
                     setDetails((prev) =>
                       prev.length === 1
@@ -375,7 +377,7 @@ export function ProjectForm({
 
         <div className="space-y-4 border-t border-dust-grey pt-5">
           <p className="text-sm font-semibold text-graphite">
-            এসইও (SEO) তথ্য (ঐচ্ছিক)
+            {t.projects.form.seoHeading}
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -383,14 +385,14 @@ export function ProjectForm({
                 htmlFor="proj-seo-title"
                 className="mb-1.5 block text-sm font-medium text-graphite"
               >
-                এসইও শিরোনাম
+                {t.projects.form.seoTitleLabel}
               </label>
               <Input
                 id="proj-seo-title"
                 name="seo_title"
                 disabled={isPending}
                 defaultValue={project?.seo_title ?? ""}
-                placeholder="সার্চ ইঞ্জিনে প্রদর্শিত শিরোনাম"
+                placeholder={t.projects.form.seoTitlePlaceholder}
               />
             </div>
             <div>
@@ -398,14 +400,14 @@ export function ProjectForm({
                 htmlFor="proj-seo-desc"
                 className="mb-1.5 block text-sm font-medium text-graphite"
               >
-                এসইও বিবরণ
+                {t.projects.form.seoDescLabel}
               </label>
               <Input
                 id="proj-seo-desc"
                 name="seo_description"
                 disabled={isPending}
                 defaultValue={project?.seo_description ?? ""}
-                placeholder="সার্চ ইঞ্জিনে প্রদর্শিত সংক্ষিপ্ত বিবরণ"
+                placeholder={t.projects.form.seoDescPlaceholder}
               />
             </div>
           </div>
@@ -415,14 +417,14 @@ export function ProjectForm({
           {isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              সংরক্ষণ হচ্ছে...
+              {t.common.saving}
             </>
           ) : (
             <>
               <Save className="h-4 w-4" aria-hidden="true" />
               {project
-                ? "পরিবর্তন সংরক্ষণ করুন"
-                : "প্রজেক্ট তৈরি করুন ও ছবি যুক্ত করুন"}
+                ? t.projects.form.submitUpdate
+                : t.projects.form.submitCreate}
             </>
           )}
         </Button>

@@ -3,12 +3,14 @@
 import { useActionState } from "react";
 import { Loader2, LogIn } from "lucide-react";
 import { signInAction, type LoginActionState } from "@/app/admin/actions";
+import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 const initialState: LoginActionState = {};
 
 export function AdminLoginForm({ initialError }: { initialError?: string }) {
+  const { t } = useAdminI18n();
   const [state, formAction, isPending] = useActionState(
     signInAction,
     initialState
@@ -32,7 +34,7 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
           htmlFor="admin-email"
           className="mb-1.5 block text-sm font-medium text-graphite"
         >
-          ইমেইল
+          {t.login.emailLabel}
         </label>
         <Input
           id="admin-email"
@@ -50,7 +52,7 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
           htmlFor="admin-password"
           className="mb-1.5 block text-sm font-medium text-graphite"
         >
-          পাসওয়ার্ড
+          {t.login.passwordLabel}
         </label>
         <Input
           id="admin-password"
@@ -73,12 +75,12 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
         {isPending ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            লগইন হচ্ছে...
+            {t.login.submitting}
           </>
         ) : (
           <>
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            লগইন করুন
+            {t.login.submit}
           </>
         )}
       </Button>

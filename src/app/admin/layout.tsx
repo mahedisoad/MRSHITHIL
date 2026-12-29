@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { getAdminT } from "@/lib/i18n/admin-server";
 
-export const metadata: Metadata = {
-  title: {
-    default: "অ্যাডমিন ড্যাশবোর্ড",
-    template: "%s | অ্যাডমিন",
-  },
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getAdminT();
+  return {
+    title: {
+      default: t.common.dashboardTitle,
+      template: `%s | ${t.common.brandTitle}`,
+    },
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AdminShell>{children}</AdminShell>;
+  const { locale } = await getAdminT();
+  return <AdminShell locale={locale}>{children}</AdminShell>;
 }

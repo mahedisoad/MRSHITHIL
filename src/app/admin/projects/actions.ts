@@ -7,57 +7,59 @@ import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isValidEnglishSlug } from "@/lib/utils/slug";
 import { cleanupUnusedMediaFile } from "@/lib/media/cleanup";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import type { ProjectImageRow, ProjectRow } from "@/types/database";
-
-const projectSchema = z.object({
-  title: z.string().trim().min(1, "প্রজেক্টের শিরোনাম লিখুন।").max(200),
-  slug: z
-    .string()
-    .trim()
-    .min(1, "ইংরেজি স্লাগ লিখুন।")
-    .max(150)
-    .refine(isValidEnglishSlug, {
-      message:
-        "স্লাগে শুধুমাত্র ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও হাইফেন (-) ব্যবহার করুন।",
-    }),
-  category_id: z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? null : v)),
-  short_description: z.string().trim().max(400).default(""),
-  description: z.string().trim().max(10000).default(""),
-  location: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => (v === "" ? null : v)),
-  design_type: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => (v === "" ? null : v)),
-  completion_date: z
-    .string()
-    .trim()
-    .transform((v) => (v === "" ? null : v)),
-  status: z.enum(["draft", "published"]).default("draft"),
-  is_featured: z.boolean().default(false),
-  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
-  seo_title: z
-    .string()
-    .trim()
-    .max(200)
-    .transform((v) => (v === "" ? null : v)),
-  seo_description: z
-    .string()
-    .trim()
-    .max(400)
-    .transform((v) => (v === "" ? null : v)),
-});
 
 export interface ProjectActionState {
   error?: string;
   success?: string;
+}
+
+function buildProjectSchema(t: Awaited<ReturnType<typeof getAdminT>>["t"]) {
+  return z.object({
+    title: z.string().trim().min(1, t.projects.validation.titleRequired).max(200),
+    slug: z
+      .string()
+      .trim()
+      .min(1, t.projects.validation.slugRequired)
+      .max(150)
+      .refine(isValidEnglishSlug, {
+        message: t.projects.validation.slugInvalid,
+      }),
+    category_id: z
+      .string()
+      .trim()
+      .transform((v) => (v === "" ? null : v)),
+    short_description: z.string().trim().max(400).default(""),
+    description: z.string().trim().max(10000).default(""),
+    location: z
+      .string()
+      .trim()
+      .max(200)
+      .transform((v) => (v === "" ? null : v)),
+    design_type: z
+      .string()
+      .trim()
+      .max(200)
+      .transform((v) => (v === "" ? null : v)),
+    completion_date: z
+      .string()
+      .trim()
+      .transform((v) => (v === "" ? null : v)),
+    status: z.enum(["draft", "published"]).default("draft"),
+    is_featured: z.boolean().default(false),
+    sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+    seo_title: z
+      .string()
+      .trim()
+      .max(200)
+      .transform((v) => (v === "" ? null : v)),
+    seo_description: z
+      .string()
+      .trim()
+      .max(400)
+      .transform((v) => (v === "" ? null : v)),
+  });
 }
 
 function parseDetailsJson(raw: FormDataEntryValue | null): Record<string, string> {
@@ -85,9 +87,9 @@ export async function createProjectAction(
   _prev: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
 
-  const parsed = projectSchema.safeParse({
+  const parsed = buildProjectSchema(t).safeParse({
     title: formData.get("title"),
     slug: formData.get("slug"),
     category_id: formData.get("category_id") ?? "",
@@ -105,7 +107,8 @@ export async function createProjectAction(
 
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "তথ্যগুলো সঠিকভাবে দিন।",
+      error:
+        parsed.error.issues[0]?.message ?? t.projects.validation.genericInvalid,
     };
   }
 
@@ -125,9 +128,9 @@ export async function createProjectAction(
 
   if (error || !data) {
     if (error?.code === "23505") {
-      return { error: "এই ইংরেজি স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে।" };
+      return { error: t.projects.messages.duplicateSlug };
     }
-    return { error: "প্রজেক্ট তৈরি করা যায়নি।" };
+    return { error: t.projects.messages.createError };
   }
 
   revalidatePath("/admin/projects");
@@ -141,9 +144,9 @@ export async function updateProjectAction(
   _prev: ProjectActionState,
   formData: FormData
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
 
-  const parsed = projectSchema.safeParse({
+  const parsed = buildProjectSchema(t).safeParse({
     title: formData.get("title"),
     slug: formData.get("slug"),
     category_id: formData.get("category_id") ?? "",
@@ -161,7 +164,8 @@ export async function updateProjectAction(
 
   if (!parsed.success) {
     return {
-      error: parsed.error.issues[0]?.message ?? "তথ্যগুলো সঠিকভাবে দিন।",
+      error:
+        parsed.error.issues[0]?.message ?? t.projects.validation.genericInvalid,
     };
   }
 
@@ -190,9 +194,9 @@ export async function updateProjectAction(
 
   if (error) {
     if (error.code === "23505") {
-      return { error: "এই ইংরেজি স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে।" };
+      return { error: t.projects.messages.duplicateSlug };
     }
-    return { error: "প্রজেক্ট হালনাগাদ করা যায়নি।" };
+    return { error: t.projects.messages.updateError };
   }
 
   revalidatePath("/admin/projects");
@@ -205,20 +209,17 @@ export async function updateProjectAction(
   revalidatePath("/");
 
   if (parsed.data.is_featured && parsed.data.status === "draft") {
-    return {
-      success:
-        "প্রজেক্ট সংরক্ষণ ও ফিচার্ড করা হয়েছে, তবে খসড়া অবস্থায় থাকায় প্রকাশ করার পরই হোমপেজে দেখা যাবে।",
-    };
+    return { success: t.projects.messages.updatedFeaturedDraft };
   }
 
-  return { success: "প্রজেক্টের তথ্য সংরক্ষণ করা হয়েছে।" };
+  return { success: t.projects.messages.updated };
 }
 
 export async function toggleProjectPublishAction(
   projectId: string,
   nextStatus: "draft" | "published"
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const { data: existing } = await supabase
@@ -239,7 +240,7 @@ export async function toggleProjectPublishAction(
     .eq("id", projectId);
 
   if (error) {
-    return { error: "স্ট্যাটাস পরিবর্তন করা যায়নি।" };
+    return { error: t.projects.messages.statusError };
   }
 
   revalidatePath("/admin/projects");
@@ -248,14 +249,19 @@ export async function toggleProjectPublishAction(
     revalidatePath(`/projects/${existing.slug}`);
   }
   revalidatePath("/");
-  return { success: "প্রকাশের অবস্থা হালনাগাদ হয়েছে।" };
+  return {
+    success:
+      nextStatus === "published"
+        ? t.projects.messages.publishedToast
+        : t.projects.messages.draftedToast,
+  };
 }
 
 export async function toggleProjectFeaturedAction(
   projectId: string,
   nextFeatured: boolean
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const { data: project, error } = await supabase
@@ -266,7 +272,7 @@ export async function toggleProjectFeaturedAction(
     .single<Pick<ProjectRow, "status">>();
 
   if (error || !project) {
-    return { error: "ফিচার্ড অবস্থা পরিবর্তন করা যায়নি।" };
+    return { error: t.projects.messages.featuredError };
   }
 
   revalidatePath("/admin/projects");
@@ -274,23 +280,20 @@ export async function toggleProjectFeaturedAction(
   revalidatePath("/");
 
   if (nextFeatured && project.status === "draft") {
-    return {
-      success:
-        "প্রজেক্টটি ফিচার্ড করা হয়েছে, তবে খসড়া অবস্থায় থাকায় প্রকাশ করার পর হোমপেজে দেখা যাবে।",
-    };
+    return { success: t.projects.messages.featuredDraftToast };
   }
 
   return {
     success: nextFeatured
-      ? "প্রজেক্টটি হোমপেজে ফিচার্ড করা হয়েছে।"
-      : "প্রজেক্টটি ফিচার্ড তালিকা থেকে সরানো হয়েছে।",
+      ? t.projects.messages.featuredPublishedToast
+      : t.projects.messages.unfeaturedToast,
   };
 }
 
 export async function deleteProjectAction(
   projectId: string
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const [{ data: project }, { data: images }] = await Promise.all([
@@ -311,10 +314,9 @@ export async function deleteProjectAction(
     .eq("id", projectId);
 
   if (error) {
-    return { error: "প্রজেক্ট মুছে ফেলা যায়নি।" };
+    return { error: t.projects.messages.deleteError };
   }
 
-  // Safely clean up any orphaned storage files in parallel.
   await Promise.all([
     ...(images ?? []).map((img) =>
       cleanupUnusedMediaFile(
@@ -334,7 +336,7 @@ export async function deleteProjectAction(
     revalidatePath(`/projects/${project.slug}`);
   }
   revalidatePath("/");
-  return { success: "প্রজেক্টটি মুছে ফেলা হয়েছে।" };
+  return { success: t.projects.messages.deleted };
 }
 
 export async function attachProjectImageAction(input: {
@@ -344,7 +346,7 @@ export async function attachProjectImageAction(input: {
   thumbUrl: string | null;
   altText: string;
 }): Promise<{ error?: string; image?: ProjectImageRow }> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const [{ count }, { data: project }] = await Promise.all([
@@ -376,7 +378,7 @@ export async function attachProjectImageAction(input: {
     .single<ProjectImageRow>();
 
   if (error || !inserted) {
-    return { error: "গ্যালারিতে ছবি যুক্ত করা যায়নি।" };
+    return { error: t.projects.messages.attachError };
   }
 
   if (isFirstCover) {
@@ -403,7 +405,7 @@ export async function setProjectCoverImageAction(
   projectId: string,
   imageId: string
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const { data: img } = await supabase
@@ -414,7 +416,7 @@ export async function setProjectCoverImageAction(
     .maybeSingle<Pick<ProjectImageRow, "id" | "image_url" | "thumb_url">>();
 
   if (!img) {
-    return { error: "ছবিটি পাওয়া যায়নি।" };
+    return { error: t.projects.messages.imageNotFound };
   }
 
   await supabase
@@ -439,14 +441,14 @@ export async function setProjectCoverImageAction(
   revalidatePath(`/admin/projects/${projectId}`);
   revalidatePath("/projects");
   revalidatePath("/");
-  return { success: "কভার ছবি নির্ধারণ করা হয়েছে।" };
+  return { success: t.projects.messages.coverSet };
 }
 
 export async function reorderProjectImagesAction(
   projectId: string,
   orderedIds: string[]
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   await Promise.all(
@@ -461,7 +463,7 @@ export async function reorderProjectImagesAction(
 
   revalidatePath(`/admin/projects/${projectId}`);
   revalidatePath("/projects");
-  return { success: "ছবির ক্রম হালনাগাদ হয়েছে।" };
+  return { success: t.projects.messages.reordered };
 }
 
 export async function updateProjectImageAltAction(
@@ -469,7 +471,7 @@ export async function updateProjectImageAltAction(
   imageId: string,
   altText: string
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -479,18 +481,18 @@ export async function updateProjectImageAltAction(
     .eq("project_id", projectId);
 
   if (error) {
-    return { error: "ছবির বিবরণ সংরক্ষণ করা যায়নি।" };
+    return { error: t.projects.messages.altError };
   }
 
   revalidatePath(`/admin/projects/${projectId}`);
-  return { success: "ছবির বিবরণ হালনাগাদ হয়েছে।" };
+  return { success: t.projects.messages.altUpdated };
 }
 
 export async function deleteProjectImageAction(
   projectId: string,
   imageId: string
 ): Promise<ProjectActionState> {
-  await requireAdmin();
+  const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
   const supabase = await createClient();
 
   const { data: target } = await supabase
@@ -501,7 +503,7 @@ export async function deleteProjectImageAction(
     .maybeSingle<ProjectImageRow>();
 
   if (!target) {
-    return { error: "ছবিটি পাওয়া যায়নি।" };
+    return { error: t.projects.messages.imageNotFound };
   }
 
   const { error } = await supabase
@@ -511,10 +513,9 @@ export async function deleteProjectImageAction(
     .eq("project_id", projectId);
 
   if (error) {
-    return { error: "ছবিটি মুছে ফেলা যায়নি।" };
+    return { error: t.projects.messages.imageDeleteError };
   }
 
-  // If the deleted image was cover, promote the next remaining image or clear cover
   if (target.is_cover) {
     const { data: nextImg } = await supabase
       .from("project_images")
@@ -557,5 +558,5 @@ export async function deleteProjectImageAction(
   revalidatePath(`/admin/projects/${projectId}`);
   revalidatePath("/projects");
   revalidatePath("/");
-  return { success: "ছবিটি মুছে ফেলা হয়েছে।" };
+  return { success: t.projects.messages.imageDeleted };
 }

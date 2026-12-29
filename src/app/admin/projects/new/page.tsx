@@ -3,17 +3,22 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminCategories } from "@/lib/queries/admin-projects";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import { ProjectForm } from "@/components/admin/project-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "নতুন প্রজেক্ট",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getAdminT();
+  return { title: t.projects.newPageTitle };
+}
 
 export default async function NewProjectPage() {
-  await requireAdmin();
-  const categories = await getAdminCategories();
+  const [, categories, { t }] = await Promise.all([
+    requireAdmin(),
+    getAdminCategories(),
+    getAdminT(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -24,10 +29,10 @@ export default async function NewProjectPage() {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-yale-blue hover:text-stormy-teal"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            প্রজেক্ট তালিকায় ফিরুন
+            {t.projects.backToList}
           </Link>
           <h2 className="mt-2 text-xl font-semibold text-graphite sm:text-2xl">
-            নতুন প্রজেক্ট তৈরি করুন
+            {t.projects.newHeading}
           </h2>
         </div>
       </div>

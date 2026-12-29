@@ -18,6 +18,7 @@ import {
   setProjectCoverImageAction,
   updateProjectImageAltAction,
 } from "@/app/admin/projects/actions";
+import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { compressImageToWebpPair } from "@/lib/media/webp";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ export function ProjectGalleryManager({
   projectId: string;
   initialImages: ProjectImageRow[];
 }) {
+  const { t } = useAdminI18n();
   const router = useRouter();
   const toast = useToast();
   const [images, setImages] = useState<ProjectImageRow[]>(initialImages);
@@ -67,7 +69,7 @@ export function ProjectGalleryManager({
         const payload = await res.json();
 
         if (!res.ok || !payload.media) {
-          throw new Error(payload.error || "ছবি আপলোড ব্যর্থ হয়েছে।");
+          throw new Error(payload.error || t.projects.gallery.uploadFailed);
         }
 
         const attached = await attachProjectImageAction({
@@ -79,20 +81,22 @@ export function ProjectGalleryManager({
         });
 
         if (attached.error || !attached.image) {
-          throw new Error(attached.error || "গ্যালারিতে যুক্ত করা যায়নি।");
+          throw new Error(attached.error || t.projects.gallery.attachFailed);
         }
 
         added.push(attached.image);
       } catch (err) {
         toast.error(
-          err instanceof Error ? err.message : "ছবি আপলোডে সমস্যা হয়েছে।"
+          err instanceof Error
+            ? err.message
+            : t.projects.gallery.genericUploadError
         );
       }
     }
 
     if (added.length > 0) {
       setImages((prev) => [...prev, ...added]);
-      toast.success(`${added.length}টি ছবি WebP ফরম্যাটে আপলোড হয়েছে।`);
+      toast.success(t.projects.gallery.uploadSuccess(added.length));
       router.refresh();
     }
 
@@ -142,9 +146,7 @@ export function ProjectGalleryManager({
   };
 
   const handleDelete = (image: ProjectImageRow) => {
-    const confirmed = window.confirm(
-      "আপনি কি নিশ্চিতভাবে এই ছবিটি গ্যালারি থেকে মুছে ফেলতে চান?"
-    );
+    const confirmed = window.confirm(t.projects.gallery.confirmDelete);
     if (!confirmed) return;
 
     startTransition(async () => {
@@ -170,12 +172,9 @@ export function ProjectGalleryManager({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-graphite">
-            প্রজেক্ট গ্যালারি ও কভার ছবি ({images.length})
+            {t.projects.gallery.heading(images.length)}
           </h2>
-          <p className="mt-1 text-xs text-ink-muted">
-            ছবিগুলো স্বয়ংক্রিয়ভাবে WebP (সর্বোচ্চ ২০০০ পিক্সেল) ও থাম্বনেইলে
-            রূপান্তরিত হয়ে আপলোড হবে।
-          </p>
+          <p className="mt-1 text-xs text-ink-muted">{t.projects.gallery.help}</p>
         </div>
 
         <label
@@ -188,12 +187,12 @@ export function ProjectGalleryManager({
           {uploading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              আপলোড হচ্ছে...
+              {t.projects.gallery.uploading}
             </>
           ) : (
             <>
               <ImagePlus className="h-4 w-4" aria-hidden="true" />
-              একাধিক ছবি আপলোড করুন
+              {t.projects.gallery.uploadBtn}
             </>
           )}
           <input
@@ -209,7 +208,7 @@ export function ProjectGalleryManager({
 
       {images.length === 0 ? (
         <div className="mt-6 rounded-[var(--radius-md)] border border-dashed border-dust-grey bg-surface-muted p-10 text-center text-sm text-ink-muted">
-          এখনো কোনো ছবি আপলোড করা হয়নি।
+          {t.projects.gallery.empty}
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -222,7 +221,7 @@ export function ProjectGalleryManager({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={img.thumb_url || img.image_url}
-                  alt={img.alt_text || "প্রজেক্ট ছবি"}
+                  alt={img.alt_text || "Project image"}
                   className="h-full w-full object-cover"
                 />
                 {img.is_cover ? (
@@ -231,7 +230,7 @@ export function ProjectGalleryManager({
                     className="absolute top-2.5 left-2.5 border-yale-blue bg-yale-blue text-white"
                   >
                     <Star className="mr-1 h-3 w-3 fill-current" aria-hidden="true" />
-                    কভার ছবি
+                    {t.projects.gallery.coverBadge}
                   </Badge>
                 ) : null}
               </div>
@@ -240,7 +239,7 @@ export function ProjectGalleryManager({
                 <Input
                   defaultValue={img.alt_text}
                   disabled={isPending}
-                  placeholder="ছবির বিবরণ (Alt Text)"
+                  placeholder={t.projects.gallery.altPlaceholder}
                   onBlur={(e) => {
                     if (e.target.value !== img.alt_text) {
                       handleAltSave(img.id, e.target.value);
@@ -256,7 +255,7 @@ export function ProjectGalleryManager({
                       size="sm"
                       disabled={idx === 0 || isPending}
                       onClick={() => handleMove(idx, -1)}
-                      aria-label="উপরে নিন"
+                      aria-label={t.projects.gallery.moveUp}
                     >
                       <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
@@ -266,7 +265,7 @@ export function ProjectGalleryManager({
                       size="sm"
                       disabled={idx === images.length - 1 || isPending}
                       onClick={() => handleMove(idx, 1)}
-                      aria-label="নিচে নিন"
+                      aria-label={t.projects.gallery.moveDown}
                     >
                       <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     </Button>
@@ -282,7 +281,7 @@ export function ProjectGalleryManager({
                         onClick={() => handleSetCover(img.id)}
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        কভার করুন
+                        {t.projects.gallery.setCover}
                       </Button>
                     ) : null}
                     <Button
@@ -291,7 +290,7 @@ export function ProjectGalleryManager({
                       size="sm"
                       disabled={isPending}
                       onClick={() => handleDelete(img)}
-                      aria-label="ছবি মুছুন"
+                      aria-label={t.projects.gallery.deleteImg}
                       className="text-danger hover:bg-danger/10 hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />

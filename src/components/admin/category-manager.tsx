@@ -8,6 +8,7 @@ import {
   updateCategoryAction,
   type ActionResult,
 } from "@/app/admin/categories/actions";
+import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +24,7 @@ export function CategoryManager({
 }: {
   categories: ProjectCategoryRow[];
 }) {
+  const { t } = useAdminI18n();
   const toast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [createState, createFormAction, isCreating] = useActionState(
@@ -47,9 +49,7 @@ export function CategoryManager({
   }, [createState, toast]);
 
   const handleDelete = (cat: ProjectCategoryRow) => {
-    const confirmed = window.confirm(
-      `আপনি কি নিশ্চিতভাবে "${cat.name}" ক্যাটাগরিটি মুছে ফেলতে চান? এই ক্যাটাগরির প্রজেক্টগুলো থেকে যাবে, শুধু ক্যাটাগরি সংযোগ বিচ্ছিন্ন হবে।`
-    );
+    const confirmed = window.confirm(t.categories.confirmDelete(cat.name));
     if (!confirmed) return;
 
     setPendingDeleteId(cat.id);
@@ -65,7 +65,7 @@ export function CategoryManager({
     <div className="space-y-6">
       <Card className="border-dust-grey bg-white p-6">
         <h2 className="text-lg font-semibold text-graphite">
-          নতুন ক্যাটাগরি যোগ করুন
+          {t.categories.addTitle}
         </h2>
         <form ref={formRef} action={createFormAction} className="mt-4 space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -74,14 +74,14 @@ export function CategoryManager({
                 htmlFor="cat-name"
                 className="mb-1.5 block text-sm font-medium text-graphite"
               >
-                ক্যাটাগরির নাম
+                {t.categories.nameLabel}
               </label>
               <Input
                 id="cat-name"
                 name="name"
                 required
                 disabled={isCreating}
-                placeholder="যেমন: 3D Exterior Design"
+                placeholder={t.categories.namePlaceholder}
                 onChange={(e) => {
                   if (!slugTouched) {
                     setSlugDraft(toEnglishSlug(e.target.value));
@@ -95,7 +95,7 @@ export function CategoryManager({
                 htmlFor="cat-slug"
                 className="mb-1.5 block text-sm font-medium text-graphite"
               >
-                ইংরেজি স্লাগ (URL)
+                {t.categories.slugLabel}
               </label>
               <Input
                 id="cat-slug"
@@ -107,10 +107,10 @@ export function CategoryManager({
                   setSlugTouched(true);
                   setSlugDraft(toEnglishSlug(e.target.value));
                 }}
-                placeholder="3d-exterior-design"
+                placeholder={t.categories.slugPlaceholder}
               />
               <p className="mt-1 text-xs text-ink-muted">
-                শুধুমাত্র ছোট হাতের ইংরেজি অক্ষর (a-z), সংখ্যা ও হাইফেন (-) দিন।
+                {t.categories.slugHelp}
               </p>
             </div>
 
@@ -119,7 +119,7 @@ export function CategoryManager({
                 htmlFor="cat-order"
                 className="mb-1.5 block text-sm font-medium text-graphite"
               >
-                প্রদর্শনের ক্রম
+                {t.categories.orderLabel}
               </label>
               <Input
                 id="cat-order"
@@ -137,14 +137,14 @@ export function CategoryManager({
               htmlFor="cat-desc"
               className="mb-1.5 block text-sm font-medium text-graphite"
             >
-              সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)
+              {t.categories.descLabel}
             </label>
             <Textarea
               id="cat-desc"
               name="description"
               disabled={isCreating}
               className="min-h-20"
-              placeholder="ক্যাটাগরি সম্পর্কে সংক্ষিপ্ত বিবরণ..."
+              placeholder={t.categories.descPlaceholder}
             />
           </div>
 
@@ -152,12 +152,12 @@ export function CategoryManager({
             {isCreating ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                সংরক্ষণ হচ্ছে...
+                {t.common.saving}
               </>
             ) : (
               <>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                ক্যাটাগরি যোগ করুন
+                {t.categories.addButton}
               </>
             )}
           </Button>
@@ -166,13 +166,11 @@ export function CategoryManager({
 
       <Card className="border-dust-grey bg-white p-6">
         <h2 className="text-lg font-semibold text-graphite">
-          বিদ্যমান ক্যাটাগরি ({categories.length})
+          {t.categories.listTitle(categories.length)}
         </h2>
 
         {categories.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-muted">
-            এখনো কোনো ক্যাটাগরি তৈরি করা হয়নি।
-          </p>
+          <p className="mt-4 text-sm text-ink-muted">{t.categories.empty}</p>
         ) : (
           <div className="mt-4 divide-y divide-dust-grey">
             {categories.map((cat) =>
@@ -194,7 +192,8 @@ export function CategoryManager({
                   <div className="min-w-0">
                     <p className="font-semibold text-graphite">{cat.name}</p>
                     <p className="text-xs text-ink-muted">
-                      স্লাগ: <code>{cat.slug}</code> • ক্রম: {cat.sort_order}
+                      {t.categories.slugMeta} <code>{cat.slug}</code> •{" "}
+                      {t.categories.orderMeta} {cat.sort_order}
                     </p>
                     {cat.description ? (
                       <p className="mt-1 text-sm text-ink-muted">
@@ -211,7 +210,7 @@ export function CategoryManager({
                       onClick={() => setEditingId(cat.id)}
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      সম্পাদনা
+                      {t.common.edit}
                     </Button>
                     <Button
                       type="button"
@@ -226,7 +225,7 @@ export function CategoryManager({
                       ) : (
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      মুছুন
+                      {t.common.delete}
                     </Button>
                   </div>
                 </div>
@@ -248,6 +247,7 @@ function CategoryEditRow({
   onCancel: () => void;
   onSaved: (res: ActionResult) => void;
 }) {
+  const { t } = useAdminI18n();
   const toast = useToast();
   const [slug, setSlug] = useState(category.slug);
   const [isPending, startTransition] = useTransition();
@@ -293,12 +293,12 @@ function CategoryEditRow({
           {isPending ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              সংরক্ষণ হচ্ছে...
+              {t.common.saving}
             </>
           ) : (
             <>
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              সংরক্ষণ করুন
+              {t.common.save}
             </>
           )}
         </Button>
@@ -310,7 +310,7 @@ function CategoryEditRow({
           disabled={isPending}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-          বাতিল
+          {t.common.cancel}
         </Button>
       </div>
     </form>

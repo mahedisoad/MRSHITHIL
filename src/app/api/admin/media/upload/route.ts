@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { detectImageMimeFromBytes } from "@/lib/media/magic-bytes";
+import { getAdminT } from "@/lib/i18n/admin-server";
 import type { MediaFileRow } from "@/types/database";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB (matches storage bucket limit)
@@ -13,16 +14,13 @@ const MIME_EXT: Record<string, string> = {
 };
 
 export async function POST(request: Request) {
-  const { userId } = await requireAdmin();
+  const [{ userId }, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
 
   let formData: FormData;
   try {
     formData = await request.formData();
   } catch {
-    return NextResponse.json(
-      { error: "ফর্ম ডেটা পড়া যায়নি।" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: t.upload.badFormData }, { status: 400 });
   }
 
   const mainFile = formData.get("file");
@@ -32,27 +30,18 @@ export async function POST(request: Request) {
   const altTextRaw = String(formData.get("altText") ?? "").trim();
 
   if (!(mainFile instanceof File)) {
-    return NextResponse.json(
-      { error: "ছবির ফাইল পাওয়া যায়নি।" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: t.upload.missingFile }, { status: 400 });
   }
 
   if (mainFile.size <= 0 || mainFile.size > MAX_FILE_BYTES) {
-    return NextResponse.json(
-      { error: "ছবির আকার অবশ্যই ৫ মেগাবাইটের কম হতে হবে।" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: t.upload.fileTooLarge }, { status: 400 });
   }
 
   const mainBytes = new Uint8Array(await mainFile.arrayBuffer());
   const detectedMainMime = detectImageMimeFromBytes(mainBytes);
   if (!detectedMainMime) {
     return NextResponse.json(
-      {
-        error:
-          "অবৈধ ফাইল ফরম্যাট। শুধুমাত্র আসল JPEG, PNG বা WebP ছবি অনুমোদিত।",
-      },
+      { error: t.upload.invalidMagicBytes },
       { status: 400 }
     );
   }
@@ -62,7 +51,7 @@ export async function POST(request: Request) {
   if (thumbFile instanceof File && thumbFile.size > 0) {
     if (thumbFile.size > MAX_FILE_BYTES) {
       return NextResponse.json(
-        { error: "থাম্বনেইল ফাইলের আকার ৫ মেগাবাইটের বেশি হতে পারবে না।" },
+        { error: t.upload.thumbTooLarge },
         { status: 400 }
       );
     }
@@ -70,7 +59,7 @@ export async function POST(request: Request) {
     detectedThumbMime = detectImageMimeFromBytes(thumbBytes);
     if (!detectedThumbMime) {
       return NextResponse.json(
-        { error: "থাম্বনেইল ফাইল ফরম্যাট বৈধ নয়।" },
+        { error: t.upload.invalidThumb },
         { status: 400 }
       );
     }
@@ -91,7 +80,7 @@ export async function POST(request: Request) {
 
   if (mainUploadError) {
     return NextResponse.json(
-      { error: "স্টোরেজে ছবি আপলোড ব্যর্থ হয়েছে।" },
+      { error: t.upload.storageFailed },
       { status: 500 }
     );
   }
@@ -150,7 +139,7 @@ export async function POST(request: Request) {
     const toRemove = [mainPath, thumbPath].filter((p): p is string => Boolean(p));
     await supabase.storage.from("media").remove(toRemove);
     return NextResponse.json(
-      { error: "মিডিয়া তথ্য ডাটাবেজে সংরক্ষণ করা যায়নি।" },
+      { error: t.upload.dbInsertFailed },
       { status: 500 }
     );
   }
