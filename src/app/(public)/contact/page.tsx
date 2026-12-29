@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { ContactForm } from "@/components/public/contact-form";
 import { getSiteSettings } from "@/lib/queries/public";
 import { safeExternalUrl } from "@/lib/format";
 
@@ -21,14 +19,28 @@ export default async function ContactPage() {
   const externalLinks = [
     { label: "Behance", url: safeExternalUrl(settings.behance_url) },
     { label: "Fiverr", url: safeExternalUrl(settings.fiverr_url) },
-    ...settings.social_links.map((item) => ({
-      label: item.label,
-      url: safeExternalUrl(item.url),
-    })),
+    ...settings.social_links
+      .filter((item) => item?.label?.trim())
+      .map((item) => ({
+        label: item.label.trim(),
+        url: safeExternalUrl(item.url),
+      })),
   ].filter((item): item is { label: string; url: string } => Boolean(item.url));
 
+  const whatsappDigits =
+    settings.whatsapp_number?.replace(/[^\d]/g, "") ?? "";
+  const whatsappHref = whatsappDigits
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
+        "আসসালামু আলাইকুম, আপনার আর্কিটেকচার সেবা সম্পর্কে জানতে চাই।"
+      )}`
+    : null;
+
+  const email = settings.email?.trim() || null;
+  const phone = settings.phone?.trim() || null;
+  const location = settings.location?.trim() || null;
+
   const hasContactDetails = Boolean(
-    settings.email || settings.phone || settings.location || externalLinks.length > 0
+    email || phone || location || whatsappHref || externalLinks.length > 0
   );
 
   return (
@@ -41,92 +53,66 @@ export default async function ContactPage() {
         />
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <Card className="border-dust-grey bg-white p-6 sm:p-8 lg:col-span-7">
-            <form className="space-y-5" aria-label="যোগাযোগ ফর্ম">
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="contact-name"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    নাম
-                  </label>
-                  <Input id="contact-name" placeholder="আপনার নাম লিখুন" disabled />
-                </div>
-                <div>
-                  <label
-                    htmlFor="contact-email"
-                    className="mb-1.5 block text-sm font-medium text-ink"
-                  >
-                    ইমেইল
-                  </label>
-                  <Input
-                    id="contact-email"
-                    type="email"
-                    placeholder="আপনার ইমেইল লিখুন"
-                    disabled
-                  />
-                </div>
-              </div>
-              <div>
-                <label
-                  htmlFor="contact-subject"
-                  className="mb-1.5 block text-sm font-medium text-ink"
-                >
-                  বিষয়
-                </label>
-                <Input id="contact-subject" placeholder="বার্তার বিষয়" disabled />
-              </div>
-              <div>
-                <label
-                  htmlFor="contact-message"
-                  className="mb-1.5 block text-sm font-medium text-ink"
-                >
-                  বার্তা
-                </label>
-                <Textarea
-                  id="contact-message"
-                  placeholder="আপনার প্রজেক্ট সম্পর্কে লিখুন..."
-                  disabled
-                />
-              </div>
-              <Button type="button" variant="primary" size="md" disabled>
-                বার্তা পাঠান
-              </Button>
-            </form>
+            <ContactForm />
           </Card>
 
-          <Card className="border-dust-grey bg-white p-6 sm:p-8 lg:col-span-5">
-            <h3 className="text-lg font-semibold text-graphite">যোগাযোগের তথ্য</h3>
+          {hasContactDetails ? (
+            <Card className="border-dust-grey bg-white p-6 sm:p-8 lg:col-span-5">
+              <h3 className="text-lg font-semibold text-graphite">
+                যোগাযোগের তথ্য
+              </h3>
 
-            {hasContactDetails ? (
               <div className="mt-5 space-y-4 text-sm text-graphite">
-                {settings.email ? (
+                {email ? (
                   <p className="flex items-center gap-2.5">
-                    <Mail className="h-4 w-4 shrink-0 text-stormy-teal" aria-hidden="true" />
+                    <Mail
+                      className="h-4 w-4 shrink-0 text-stormy-teal"
+                      aria-hidden="true"
+                    />
                     <a
-                      href={`mailto:${settings.email}`}
+                      href={`mailto:${email}`}
                       className="text-yale-blue hover:text-stormy-teal"
                     >
-                      {settings.email}
+                      {email}
                     </a>
                   </p>
                 ) : null}
-                {settings.phone ? (
+                {phone ? (
                   <p className="flex items-center gap-2.5">
-                    <Phone className="h-4 w-4 shrink-0 text-stormy-teal" aria-hidden="true" />
+                    <Phone
+                      className="h-4 w-4 shrink-0 text-stormy-teal"
+                      aria-hidden="true"
+                    />
                     <a
-                      href={`tel:${settings.phone}`}
+                      href={`tel:${phone}`}
                       className="text-yale-blue hover:text-stormy-teal"
                     >
-                      {settings.phone}
+                      {phone}
                     </a>
                   </p>
                 ) : null}
-                {settings.location ? (
+                {location ? (
                   <p className="flex items-center gap-2.5">
-                    <MapPin className="h-4 w-4 shrink-0 text-stormy-teal" aria-hidden="true" />
-                    <span>{settings.location}</span>
+                    <MapPin
+                      className="h-4 w-4 shrink-0 text-stormy-teal"
+                      aria-hidden="true"
+                    />
+                    <span>{location}</span>
                   </p>
+                ) : null}
+
+                {whatsappHref ? (
+                  <div className="pt-2">
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-sm)] bg-success px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-success/90"
+                    >
+                      <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                      হোয়াটসঅ্যাপে বার্তা দিন
+                    </a>
+                  </div>
                 ) : null}
 
                 {externalLinks.length > 0 ? (
@@ -150,13 +136,8 @@ export default async function ContactPage() {
                   </div>
                 ) : null}
               </div>
-            ) : (
-              <p className="mt-3 text-sm text-ink-muted">
-                ইমেইল, ফোন নম্বর, হোয়াটসঅ্যাপ ও সোশ্যাল প্রোফাইলের তথ্য শীঘ্রই
-                এখানে যুক্ত করা হবে।
-              </p>
-            )}
-          </Card>
+            </Card>
+          ) : null}
         </div>
       </Container>
     </section>

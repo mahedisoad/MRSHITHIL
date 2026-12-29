@@ -19,7 +19,8 @@ Open **Supabase Dashboard → SQL Editor** and run each file in this exact order
 7. `supabase/migrations/0007_views_and_reviews.sql` (unique rating per visitor per project + atomic 24h view counter RPC)
 8. `supabase/migrations/0008_atomic_reviews_and_moderation.sql` (per-comment rating contract + atomic rate-limit, review, summary, and moderation RPCs)
 9. `supabase/migrations/0009_fix_shared_comment_ratings.sql` (splits any shared comment rating_id rows and enforces 1:1 ownership)
-10. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
+10. `supabase/migrations/0010_testimonials_and_contact_constraints.sql` (max-length DB constraints + atomic testimonials reorder RPC)
+11. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
 
 ## 3. Disable Public Signup
 1. Go to **Authentication → Providers → Email** (or **Authentication → Sign In / Up**).
