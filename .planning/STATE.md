@@ -1,7 +1,7 @@
 # State
 
-- **Current Phase:** Phase 4 complete — awaiting user approval to proceed to **Phase 5**
-- **Last Completed Step:** Executed and verified **Phase 4: Project management and image gallery** (Categories & Projects CRUD, magic-byte + WebP upload pipeline, safe storage cleanup, `/projects` filter/search, `/projects/[slug]` with lightbox & 404 for drafts)
-- **Active Blockers:** None.
-- **Git Baseline:** Phase 4 committed on `main`
-- **Next Action:** Wait for user approval before planning/executing **Phase 5: Services and pricing management**.
+- **Current Phase:** Phase 5 complete — awaiting user approval to proceed to **Phase 6**
+- **Last Completed Step:** Executed and verified **Phase 5: Services and pricing management** (Services & Pricing CRUD, server price validation, single featured package, linked category examples, clean no-image cards, removed sidebar phase badges)
+- **Active Blockers:** None. (Cloudflare Turnstile keys in `.env.local` will be wired in Phase 6.)
+- **Git Baseline:** Phase 5 committed on `main`
+- **Next Action:** Wait for user approval before planning/executing **Phase 6: View counter, dynamic ratings, and comment system**.

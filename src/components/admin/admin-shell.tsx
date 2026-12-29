@@ -52,8 +52,8 @@ const adminNavItems: AdminNavItem[] = [
   { href: "/admin", labelKey: "dashboard", icon: LayoutDashboard },
   { href: "/admin/projects", labelKey: "projects", icon: FolderKanban },
   { href: "/admin/categories", labelKey: "categories", icon: Tags },
-  { href: "/admin/services", labelKey: "services", icon: Wrench, readyInPhase: 5 },
-  { href: "/admin/pricing", labelKey: "pricing", icon: CreditCard, readyInPhase: 5 },
+  { href: "/admin/services", labelKey: "services", icon: Wrench },
+  { href: "/admin/pricing", labelKey: "pricing", icon: CreditCard },
   { href: "/admin/comments", labelKey: "comments", icon: MessageSquare, readyInPhase: 6 },
   { href: "/admin/testimonials", labelKey: "testimonials", icon: Quote, readyInPhase: 7 },
   { href: "/admin/messages", labelKey: "messages", icon: Mail, readyInPhase: 7 },
@@ -137,16 +137,11 @@ export function AdminShell({
               return (
                 <li key={item.href}>
                   <span
-                    className="flex cursor-not-allowed items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-white/55"
+                    className="flex cursor-not-allowed items-center gap-2.5 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-white/45"
                     title={t.common.phaseTooltip(item.readyInPhase)}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{label}</span>
-                    </span>
-                    <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/65">
-                      {t.common.phaseBadge(item.readyInPhase)}
-                    </span>
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
                   </span>
                 </li>
               );

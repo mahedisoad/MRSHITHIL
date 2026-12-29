@@ -254,6 +254,72 @@ export const getActiveServices = cache(
   }
 );
 
+export interface ServiceExampleProject {
+  id: string;
+  title: string;
+  slug: string;
+  cover_thumb_url: string | null;
+  cover_image_url: string | null;
+}
+
+export interface ServiceWithExamples extends ServiceRow {
+  example_projects: ServiceExampleProject[];
+}
+
+export const getActiveServicesWithExamples = cache(
+  async (): Promise<ServiceWithExamples[]> => {
+    const services = await getActiveServices();
+    if (services.length === 0) return [];
+
+    const categoryIds = Array.from(
+      new Set(
+        services
+          .map((s) => s.related_category_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+
+    const byCategory = new Map<string, ServiceExampleProject[]>();
+
+    if (categoryIds.length > 0) {
+      try {
+        const supabase = await createClient();
+        const { data: projects } = await supabase
+          .from("projects")
+          .select("id, title, slug, category_id, cover_thumb_url, cover_image_url")
+          .eq("status", "published")
+          .in("category_id", categoryIds)
+          .order("sort_order", { ascending: true })
+          .order("published_at", { ascending: false, nullsFirst: false });
+
+        for (const p of projects ?? []) {
+          const catId = p.category_id as string;
+          const list = byCategory.get(catId) ?? [];
+          if (list.length < 3) {
+            list.push({
+              id: p.id as string,
+              title: p.title as string,
+              slug: p.slug as string,
+              cover_thumb_url: (p.cover_thumb_url as string | null) ?? null,
+              cover_image_url: (p.cover_image_url as string | null) ?? null,
+            });
+            byCategory.set(catId, list);
+          }
+        }
+      } catch {
+        // Return services without examples if query fails
+      }
+    }
+
+    return services.map((service) => ({
+      ...service,
+      example_projects: service.related_category_id
+        ? byCategory.get(service.related_category_id) ?? []
+        : [],
+    }));
+  }
+);
+
 export const getActivePricingPackages = cache(
   async (limit?: number): Promise<PricingPackageRow[]> => {
     try {

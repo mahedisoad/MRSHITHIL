@@ -57,6 +57,18 @@ export default async function PricingPage() {
                 )}
 
                 <div className="flex flex-1 flex-col p-6">
+                  {pkg.thumb_url || pkg.image_url ? (
+                    <div className="mb-4 aspect-[16/9] overflow-hidden rounded-[var(--radius-sm)] border border-dust-grey bg-surface-muted">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={pkg.thumb_url || pkg.image_url || ""}
+                        alt={pkg.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="interactive-card-media h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
                   <p className="text-3xl font-bold text-graphite">
                     {formatBdt(Number(pkg.price_bdt))}
                   </p>

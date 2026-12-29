@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { SectionHeader } from "@/components/ui/section-header";
 import { buttonClasses } from "@/components/ui/button";
-import { getActiveServices } from "@/lib/queries/public";
+import { getActiveServicesWithExamples } from "@/lib/queries/public";
 import { formatBdt } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ServicesPage() {
-  const services = await getActiveServices();
+  const services = await getActiveServicesWithExamples();
 
   return (
     <section className="py-14 sm:py-20">
@@ -44,6 +44,7 @@ export default async function ServicesPage() {
                         src={img}
                         alt={service.title}
                         loading="lazy"
+                        decoding="async"
                         className="interactive-card-media h-full w-full object-cover"
                       />
                     </div>
@@ -65,6 +66,31 @@ export default async function ServicesPage() {
                         শুরু: {formatBdt(Number(service.starting_price))}
                       </p>
                     ) : null}
+
+                    {service.example_projects.length > 0 ? (
+                      <div className="mt-4 border-t border-dust-grey/70 pt-3">
+                        <p className="mb-2 text-xs font-semibold text-yale-blue">
+                          সংশ্লিষ্ট প্রজেক্ট
+                        </p>
+                        <ul className="space-y-1.5">
+                          {service.example_projects.map((proj) => (
+                            <li key={proj.id}>
+                              <Link
+                                href={`/projects/${encodeURIComponent(proj.slug)}`}
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-graphite transition-colors hover:text-stormy-teal"
+                              >
+                                <ArrowRight
+                                  className="h-3 w-3 shrink-0 text-stormy-teal"
+                                  aria-hidden="true"
+                                />
+                                <span className="line-clamp-1">{proj.title}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+
                     <div className="mt-5">
                       <Link
                         href="/contact"
