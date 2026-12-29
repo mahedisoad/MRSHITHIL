@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import {
   createProjectAction,
@@ -15,8 +15,6 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { toEnglishSlug } from "@/lib/utils/slug";
 import type { ProjectCategoryRow, ProjectRow } from "@/types/database";
-
-const initialState: ProjectActionState = {};
 
 interface DetailEntry {
   key: string;
@@ -34,11 +32,8 @@ export function ProjectForm({
 }) {
   const { t } = useAdminI18n();
   const toast = useToast();
-  const action = project
-    ? updateProjectAction.bind(null, project.id)
-    : createProjectAction;
 
-  const [state, formAction, isPending] = useActionState(action, initialState);
+  const [isPending, startTransition] = useTransition();
   const [slug, setSlug] = useState(project?.slug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(project?.slug));
   const [statusVal, setStatusVal] = useState<"draft" | "published">(
@@ -59,14 +54,6 @@ export function ProjectForm({
     }
   }, [justCreated, toast, t.projects.messages.justCreated]);
 
-  useEffect(() => {
-    if (state.error) {
-      toast.error(state.error);
-    } else if (state.success) {
-      toast.success(state.success);
-    }
-  }, [state, toast]);
-
   const serializedDetails = JSON.stringify(
     Object.fromEntries(
       details
@@ -75,9 +62,29 @@ export function ProjectForm({
     )
   );
 
+  // Use onSubmit + useTransition instead of useActionState so React 19 does NOT
+  // reset uncontrolled inputs when createProjectAction / updateProjectAction
+  // returns a validation or duplicate-slug error.
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
+    startTransition(async () => {
+      const res: ProjectActionState = project
+        ? await updateProjectAction(project.id, {}, formData)
+        : await createProjectAction({}, formData);
+
+      if (res?.error) {
+        toast.error(res.error);
+      } else if (res?.success) {
+        toast.success(res.success);
+      }
+    });
+  };
+
   return (
     <Card className="border-dust-grey bg-white p-6 sm:p-8">
-      <form action={formAction} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <input type="hidden" name="details_json" value={serializedDetails} />
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

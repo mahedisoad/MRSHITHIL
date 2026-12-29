@@ -88,9 +88,31 @@ export async function signInAction(
 export async function signOutAction() {
   try {
     const supabase = await createClient();
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      await supabase.auth.signOut({ scope: "local" });
+    }
   } catch {
-    // Redirect to login even if env is missing
+    try {
+      const supabase = await createClient();
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // Fall through to explicit cookie cleanup
+    }
   }
+
+  // Defense-in-depth: always purge Supabase auth cookies locally so a 503
+  // from Supabase Auth can never leave an active admin session cookie behind.
+  try {
+    const cookieStore = await cookies();
+    for (const cookie of cookieStore.getAll()) {
+      if (cookie.name.startsWith("sb-")) {
+        cookieStore.delete(cookie.name);
+      }
+    }
+  } catch {
+    // Ignore cookie store errors outside request context
+  }
+
   redirect("/admin/login");
 }

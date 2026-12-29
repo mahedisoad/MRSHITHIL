@@ -3,9 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MediaFileRow } from "@/types/database";
 
 /**
- * Deletes a media_files record and its Supabase Storage objects ONLY when no
- * project, project image, service, pricing package, testimonial, or site
- * setting references it. Runs reference checks in parallel.
+ * Deletes a media_files record and its Supabase Storage objects ONLY when all
+ * reference checks succeed with count === 0. Fails closed on any query error,
+ * unknown count, or storage removal error.
  */
 export async function cleanupUnusedMediaFile(
   supabase: SupabaseClient,
@@ -15,19 +15,21 @@ export async function cleanupUnusedMediaFile(
   let media: MediaFileRow | null = null;
 
   if (mediaFileId) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("media_files")
       .select("*")
       .eq("id", mediaFileId)
       .maybeSingle<MediaFileRow>();
+    if (error) return;
     media = data ?? null;
   } else if (fallbackUrl) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("media_files")
       .select("*")
       .or(`public_url.eq.${fallbackUrl},thumb_url.eq.${fallbackUrl}`)
       .limit(1)
       .maybeSingle<MediaFileRow>();
+    if (error) return;
     media = data ?? null;
   }
 
@@ -37,7 +39,9 @@ export async function cleanupUnusedMediaFile(
     (u): u is string => Boolean(u)
   );
 
-  const checks: Array<PromiseLike<{ count: number | null }>> = [
+  const checks: Array<
+    PromiseLike<{ count: number | null; error: { message: string } | null }>
+  > = [
     supabase
       .from("project_images")
       .select("id", { count: "exact", head: true })
@@ -85,14 +89,19 @@ export async function cleanupUnusedMediaFile(
   }
 
   const results = await Promise.all(checks);
-  const isReferenced = results.some((r) => (r.count ?? 0) > 0);
-  if (isReferenced) return;
+  const keepFile = results.some(
+    (r) => Boolean(r.error) || r.count === null || r.count > 0
+  );
+  if (keepFile) return;
 
   const paths = [media.storage_path, media.thumb_path].filter(
     (p): p is string => Boolean(p)
   );
   if (paths.length > 0) {
-    await supabase.storage.from("media").remove(paths);
+    const { error: removeError } = await supabase.storage
+      .from("media")
+      .remove(paths);
+    if (removeError) return;
   }
 
   await supabase.from("media_files").delete().eq("id", media.id);

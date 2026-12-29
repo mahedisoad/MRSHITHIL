@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import type { ProjectImageRow } from "@/types/database";
 
@@ -12,8 +12,25 @@ export function ProjectLightbox({
   projectTitle: string;
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const lastTriggerIndexRef = useRef<number | null>(null);
 
-  const close = useCallback(() => setActiveIndex(null), []);
+  const openAt = (idx: number) => {
+    lastTriggerIndexRef.current = idx;
+    setActiveIndex(idx);
+  };
+
+  const close = useCallback(() => {
+    setActiveIndex(null);
+    const triggerIdx = lastTriggerIndexRef.current;
+    if (triggerIdx !== null) {
+      requestAnimationFrame(() => {
+        triggerRefs.current[triggerIdx]?.focus();
+      });
+    }
+  }, []);
 
   const prev = useCallback(() => {
     setActiveIndex((current) =>
@@ -29,11 +46,35 @@ export function ProjectLightbox({
 
   useEffect(() => {
     if (activeIndex === null) return;
+    closeBtnRef.current?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-      else if (event.key === "ArrowLeft") prev();
-      else if (event.key === "ArrowRight") next();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      } else if (event.key === "ArrowLeft") {
+        prev();
+      } else if (event.key === "ArrowRight") {
+        next();
+      } else if (event.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, close, prev, next]);
@@ -48,8 +89,11 @@ export function ProjectLightbox({
         {images.map((img, idx) => (
           <button
             key={img.id}
+            ref={(el) => {
+              triggerRefs.current[idx] = el;
+            }}
             type="button"
-            onClick={() => setActiveIndex(idx)}
+            onClick={() => openAt(idx)}
             className="group relative aspect-[16/10] w-full cursor-pointer overflow-hidden rounded-[var(--radius-md)] border border-dust-grey bg-surface-muted text-left focus-visible:outline-2 focus-visible:outline-yale-blue"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -57,6 +101,7 @@ export function ProjectLightbox({
               src={img.thumb_url || img.image_url}
               alt={img.alt_text || `${projectTitle} - ${idx + 1}`}
               loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
             />
             <span className="absolute right-2.5 bottom-2.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-graphite/80 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
@@ -68,6 +113,7 @@ export function ProjectLightbox({
 
       {activeImage && activeIndex !== null ? (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={projectTitle}
@@ -75,6 +121,7 @@ export function ProjectLightbox({
           onClick={close}
         >
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={close}
             aria-label="বন্ধ করুন"
