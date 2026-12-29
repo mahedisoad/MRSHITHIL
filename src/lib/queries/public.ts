@@ -176,12 +176,28 @@ export const getPublishedProjects = cache(
   }
 );
 
+export interface PublicRatingSummary {
+  averageRating: number;
+  totalRatings: number;
+  hasRealRatings: boolean;
+}
+
+export interface PublicCommentItem {
+  id: string;
+  author_name: string;
+  comment: string;
+  rating: number | null;
+  created_at: string;
+}
+
 export const getPublishedProjectBySlug = cache(
   async (
     slug: string
   ): Promise<{
     project: PublicProjectCard;
     images: ProjectImageRow[];
+    ratingSummary: PublicRatingSummary;
+    comments: PublicCommentItem[];
   } | null> => {
     try {
       const supabase = await createClient();
@@ -195,16 +211,67 @@ export const getPublishedProjectBySlug = cache(
       if (error || !data) return null;
 
       const [mapped] = mapJoinedProjects([data]);
-      const { data: images } = await supabase
-        .from("project_images")
-        .select("*")
-        .eq("project_id", data.id)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true });
+
+      const [{ data: images }, { data: ratings }, { data: comments }] =
+        await Promise.all([
+          supabase
+            .from("project_images")
+            .select("*")
+            .eq("project_id", data.id)
+            .order("sort_order", { ascending: true })
+            .order("created_at", { ascending: true }),
+          supabase
+            .from("project_ratings")
+            .select("id, rating")
+            .eq("project_id", data.id)
+            .eq("status", "approved"),
+          supabase
+            .from("project_comments")
+            .select("id, author_name, comment, rating_id, created_at")
+            .eq("project_id", data.id)
+            .eq("status", "approved")
+            .order("created_at", { ascending: false }),
+        ]);
+
+      const approvedRatings = (ratings as Array<{ id: string; rating: number }>) ?? [];
+      const ratingById = new Map(approvedRatings.map((r) => [r.id, r.rating]));
+
+      const totalRatings = approvedRatings.length;
+      const sumRatings = approvedRatings.reduce(
+        (acc, r) => acc + Number(r.rating),
+        0
+      );
+
+      const ratingSummary: PublicRatingSummary = {
+        averageRating:
+          totalRatings > 0
+            ? Number((sumRatings / totalRatings).toFixed(2))
+            : Number(data.initial_rating || 4.75),
+        totalRatings,
+        hasRealRatings: totalRatings > 0,
+      };
+
+      const mappedComments: PublicCommentItem[] = (
+        (comments as Array<{
+          id: string;
+          author_name: string;
+          comment: string;
+          rating_id: string | null;
+          created_at: string;
+        }>) ?? []
+      ).map((c) => ({
+        id: c.id,
+        author_name: c.author_name || "অজ্ঞাত দর্শক",
+        comment: c.comment,
+        rating: c.rating_id ? ratingById.get(c.rating_id) ?? null : null,
+        created_at: c.created_at,
+      }));
 
       return {
         project: mapped,
         images: (images as ProjectImageRow[]) ?? [],
+        ratingSummary,
+        comments: mappedComments,
       };
     } catch {
       return null;

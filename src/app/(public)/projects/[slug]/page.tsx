@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeft,
-  Calendar,
-  Eye,
-  Layers,
-  MapPin,
-  Star,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Layers, MapPin, Star } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ProjectLightbox } from "@/components/public/project-lightbox";
+import { ProjectViewCounter } from "@/components/public/project-view-counter";
+import { ProjectReviewsSection } from "@/components/public/project-reviews-section";
 import { getPublishedProjectBySlug } from "@/lib/queries/public";
 import { formatBnNumber } from "@/lib/format";
 
@@ -64,7 +59,7 @@ export default async function ProjectDetailsPage({
     notFound();
   }
 
-  const { project, images } = result;
+  const { project, images, ratingSummary, comments } = result;
   const detailEntries = Object.entries(project.details ?? {});
 
   return (
@@ -99,17 +94,20 @@ export default async function ProjectDetailsPage({
           ) : null}
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1 text-sm text-ink-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <Eye className="h-4 w-4 text-stormy-teal" aria-hidden="true" />
-              {formatBnNumber(project.total_views)} বার দেখা হয়েছে
-            </span>
+            <ProjectViewCounter
+              slug={project.slug}
+              initialViews={project.total_views}
+            />
 
             <span className="inline-flex items-center gap-1.5">
               <Star
                 className="h-4 w-4 fill-yale-blue text-yale-blue"
                 aria-hidden="true"
               />
-              {Number(project.initial_rating || 4.75).toFixed(2)} / ৫
+              {ratingSummary.averageRating.toFixed(2)} / ৫
+              {ratingSummary.hasRealRatings
+                ? ` (${formatBnNumber(ratingSummary.totalRatings)})`
+                : ""}
             </span>
 
             {project.location ? (
@@ -225,6 +223,13 @@ export default async function ProjectDetailsPage({
             <ProjectLightbox images={images} projectTitle={project.title} />
           </section>
         ) : null}
+
+        {/* Ratings & Comments */}
+        <ProjectReviewsSection
+          slug={project.slug}
+          initialRatingSummary={ratingSummary}
+          comments={comments}
+        />
       </Container>
     </article>
   );

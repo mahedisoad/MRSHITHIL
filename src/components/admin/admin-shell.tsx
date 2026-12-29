@@ -54,7 +54,7 @@ const adminNavItems: AdminNavItem[] = [
   { href: "/admin/categories", labelKey: "categories", icon: Tags },
   { href: "/admin/services", labelKey: "services", icon: Wrench },
   { href: "/admin/pricing", labelKey: "pricing", icon: CreditCard },
-  { href: "/admin/comments", labelKey: "comments", icon: MessageSquare, readyInPhase: 6 },
+  { href: "/admin/comments", labelKey: "comments", icon: MessageSquare },
   { href: "/admin/testimonials", labelKey: "testimonials", icon: Quote, readyInPhase: 7 },
   { href: "/admin/messages", labelKey: "messages", icon: Mail, readyInPhase: 7 },
   { href: "/admin/titles", labelKey: "titles", icon: Briefcase, readyInPhase: 8 },

@@ -363,6 +363,30 @@ export const adminBn = {
     help: "WebP ফরম্যাটে (সর্বোচ্চ ২০০০ পিক্সেল) রূপান্তরিত হয়ে আপলোড হবে।",
     uploadFailed: "ছবি আপলোড ব্যর্থ হয়েছে।",
   },
+  comments: {
+    pageTitle: "মন্তব্য পরিচালনা",
+    heading: (count: number) => `মন্তব্য ও রিভিউ (${count})`,
+    subtitle: "প্রজেক্টের মন্তব্যগুলো অনুমোদন, লুকানো বা মুছে ফেলুন।",
+    filterAllProjects: "সব প্রজেক্ট",
+    statusAll: "সব",
+    statusPending: "অপেক্ষমাণ",
+    statusApproved: "অনুমোদিত",
+    statusHidden: "লুকানো",
+    approveBtn: "অনুমোদন করুন",
+    hideBtn: "লুকান",
+    empty: "এই ফিল্টারে কোনো মন্তব্য পাওয়া যায়নি।",
+    confirmDelete:
+      "আপনি কি নিশ্চিতভাবে এই মন্তব্যটি (এবং এর সাথে যুক্ত রেটিং, যদি থাকে) মুছে ফেলতে চান?",
+    messages: {
+      notFound: "মন্তব্যটি পাওয়া যায়নি।",
+      approveError: "মন্তব্য অনুমোদন করা যায়নি।",
+      hideError: "মন্তব্য লুকানো যায়নি।",
+      deleteError: "মন্তব্য মুছে ফেলা যায়নি।",
+      approved: "মন্তব্যটি অনুমোদন করা হয়েছে।",
+      hidden: "মন্তব্যটি লুকানো হয়েছে।",
+      deleted: "মন্তব্যটি মুছে ফেলা হয়েছে।",
+    },
+  },
 };
 
 export type AdminDictionary = typeof adminBn;

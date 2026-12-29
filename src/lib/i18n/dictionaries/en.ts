@@ -364,4 +364,28 @@ export const adminEn: AdminDictionary = {
     help: "Automatically compressed to WebP (max 2000px) before uploading.",
     uploadFailed: "Image upload failed.",
   },
+  comments: {
+    pageTitle: "Moderate Comments",
+    heading: (count: number) => `Comments & Reviews (${count})`,
+    subtitle: "Approve, hide, or delete project comments and linked ratings.",
+    filterAllProjects: "All Projects",
+    statusAll: "All",
+    statusPending: "Pending",
+    statusApproved: "Approved",
+    statusHidden: "Hidden",
+    approveBtn: "Approve",
+    hideBtn: "Hide",
+    empty: "No comments match this filter.",
+    confirmDelete:
+      "Are you sure you want to delete this comment (and its linked rating, if any)?",
+    messages: {
+      notFound: "Comment not found.",
+      approveError: "Could not approve comment.",
+      hideError: "Could not hide comment.",
+      deleteError: "Could not delete comment.",
+      approved: "Comment approved.",
+      hidden: "Comment hidden.",
+      deleted: "Comment deleted.",
+    },
+  },
 };
