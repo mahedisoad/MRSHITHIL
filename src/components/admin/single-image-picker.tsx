@@ -7,20 +7,35 @@ import { compressImageToWebpPair } from "@/lib/media/webp";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 
+interface UploadApiResponse {
+  media?: {
+    public_url: string;
+    thumb_url: string | null;
+  };
+  error?: string;
+}
+
 export function SingleImagePicker({
   imageUrl,
   thumbUrl,
   onChange,
+  onUploadingChange,
   disabled = false,
 }: {
   imageUrl: string | null;
   thumbUrl: string | null;
   onChange: (next: { imageUrl: string | null; thumbUrl: string | null }) => void;
+  onUploadingChange?: (uploading: boolean) => void;
   disabled?: boolean;
 }) {
   const { t } = useAdminI18n();
   const toast = useToast();
   const [uploading, setUploading] = useState(false);
+
+  const setUploadState = (next: boolean) => {
+    setUploading(next);
+    onUploadingChange?.(next);
+  };
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -29,7 +44,7 @@ export function SingleImagePicker({
     event.target.value = "";
     if (!file) return;
 
-    setUploading(true);
+    setUploadState(true);
     try {
       const compressed = await compressImageToWebpPair(file);
       const body = new FormData();
@@ -42,10 +57,16 @@ export function SingleImagePicker({
         method: "POST",
         body,
       });
-      const payload = await res.json();
 
-      if (!res.ok || !payload.media) {
-        throw new Error(payload.error || t.imagePicker.uploadFailed);
+      let payload: UploadApiResponse | null = null;
+      try {
+        payload = (await res.json()) as UploadApiResponse;
+      } catch {
+        payload = null;
+      }
+
+      if (!res.ok || !payload?.media) {
+        throw new Error(payload?.error || t.imagePicker.uploadFailed);
       }
 
       onChange({
@@ -57,7 +78,7 @@ export function SingleImagePicker({
         err instanceof Error ? err.message : t.imagePicker.uploadFailed
       );
     } finally {
-      setUploading(false);
+      setUploadState(false);
     }
   };
 

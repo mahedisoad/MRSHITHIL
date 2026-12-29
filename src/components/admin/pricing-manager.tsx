@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -38,7 +37,6 @@ export function PricingManager({
   initialPackages: PricingPackageRow[];
 }) {
   const { t } = useAdminI18n();
-  const router = useRouter();
   const toast = useToast();
 
   const [packages, setPackages] = useState<PricingPackageRow[]>(initialPackages);
@@ -64,7 +62,6 @@ export function PricingManager({
   const handleSaved = () => {
     setEditing(null);
     setFormResetNonce((n) => n + 1);
-    router.refresh();
   };
 
   const handleToggleActive = (pkg: PricingPackageRow) => {
@@ -75,7 +72,6 @@ export function PricingManager({
       if (res.error) toast.error(res.error);
       else if (res.success) {
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -88,7 +84,6 @@ export function PricingManager({
       if (res.error) toast.error(res.error);
       else if (res.success) {
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -96,6 +91,7 @@ export function PricingManager({
   const handleMove = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= packages.length) return;
+    const previous = packages;
     const next = [...packages];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
@@ -103,10 +99,11 @@ export function PricingManager({
 
     startTransition(async () => {
       const res = await reorderPricingAction(next.map((p) => p.id));
-      if (res.error) toast.error(res.error);
-      else if (res.success) {
+      if (res.error) {
+        setPackages(previous);
+        toast.error(res.error);
+      } else if (res.success) {
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -122,7 +119,6 @@ export function PricingManager({
       else if (res.success) {
         if (editing?.id === pkg.id) cancelEdit();
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -299,6 +295,7 @@ function PricingForm({
   const [isFeaturedVal, setIsFeaturedVal] = useState(
     editing ? editing.is_featured : false
   );
+  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, startSave] = useTransition();
 
   const serializedFeatures = JSON.stringify(
@@ -512,6 +509,7 @@ function PricingForm({
             imageUrl={imageUrl}
             thumbUrl={thumbUrl}
             disabled={isSaving}
+            onUploadingChange={setIsUploading}
             onChange={(next) => {
               setImageUrl(next.imageUrl);
               setThumbUrl(next.thumbUrl);
@@ -563,7 +561,12 @@ function PricingForm({
           ) : null}
         </div>
 
-        <Button type="submit" variant="primary" size="md" disabled={isSaving}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          disabled={isSaving || isUploading}
+        >
           {isSaving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -14,7 +14,8 @@ Open **Supabase Dashboard → SQL Editor** and run each file in this exact order
 2. `supabase/migrations/0002_rls.sql`
 3. `supabase/migrations/0003_storage.sql`
 4. `supabase/migrations/0004_fix_role_trigger.sql` (allows role promotion from SQL Editor & `service_role` while still blocking `anon`/`authenticated` API requests)
-5. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
+5. `supabase/migrations/0005_admin_atomic_rpcs.sql` (atomic admin-only RPCs for pricing reorder and featured swap)
+6. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
 
 ## 3. Disable Public Signup
 1. Go to **Authentication → Providers → Email** (or **Authentication → Sign In / Up**).

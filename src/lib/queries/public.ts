@@ -258,8 +258,6 @@ export interface ServiceExampleProject {
   id: string;
   title: string;
   slug: string;
-  cover_thumb_url: string | null;
-  cover_image_url: string | null;
 }
 
 export interface ServiceWithExamples extends ServiceRow {
@@ -282,32 +280,33 @@ export const getActiveServicesWithExamples = cache(
     const byCategory = new Map<string, ServiceExampleProject[]>();
 
     if (categoryIds.length > 0) {
-      try {
-        const supabase = await createClient();
-        const { data: projects } = await supabase
-          .from("projects")
-          .select("id, title, slug, category_id, cover_thumb_url, cover_image_url")
-          .eq("status", "published")
-          .in("category_id", categoryIds)
-          .order("sort_order", { ascending: true })
-          .order("published_at", { ascending: false, nullsFirst: false });
+      const supabase = await createClient();
+      const results = await Promise.all(
+        categoryIds.map(async (catId) => {
+          const { data, error } = await supabase
+            .from("projects")
+            .select("id, title, slug")
+            .eq("status", "published")
+            .eq("category_id", catId)
+            .order("sort_order", { ascending: true })
+            .order("published_at", { ascending: false, nullsFirst: false })
+            .limit(3);
 
-        for (const p of projects ?? []) {
-          const catId = p.category_id as string;
-          const list = byCategory.get(catId) ?? [];
-          if (list.length < 3) {
-            list.push({
-              id: p.id as string,
-              title: p.title as string,
-              slug: p.slug as string,
-              cover_thumb_url: (p.cover_thumb_url as string | null) ?? null,
-              cover_image_url: (p.cover_image_url as string | null) ?? null,
-            });
-            byCategory.set(catId, list);
-          }
+          return { catId, data, error };
+        })
+      );
+
+      for (const { catId, data, error } of results) {
+        if (error) {
+          console.error(
+            `Failed to load example projects for category ${catId}:`,
+            error.message
+          );
+          continue;
         }
-      } catch {
-        // Return services without examples if query fails
+        if (data && data.length > 0) {
+          byCategory.set(catId, data as ServiceExampleProject[]);
+        }
       }
     }
 

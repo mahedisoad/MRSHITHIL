@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -40,7 +39,6 @@ export function ServiceManager({
   categories: ProjectCategoryRow[];
 }) {
   const { t } = useAdminI18n();
-  const router = useRouter();
   const toast = useToast();
 
   const [services, setServices] = useState<ServiceRow[]>(initialServices);
@@ -66,7 +64,6 @@ export function ServiceManager({
   const handleSaved = () => {
     setEditing(null);
     setFormResetNonce((n) => n + 1);
-    router.refresh();
   };
 
   const handleToggleActive = (service: ServiceRow) => {
@@ -77,7 +74,6 @@ export function ServiceManager({
       if (res.error) toast.error(res.error);
       else if (res.success) {
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -85,6 +81,7 @@ export function ServiceManager({
   const handleMove = (index: number, direction: -1 | 1) => {
     const target = index + direction;
     if (target < 0 || target >= services.length) return;
+    const previous = services;
     const next = [...services];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
@@ -92,10 +89,11 @@ export function ServiceManager({
 
     startTransition(async () => {
       const res = await reorderServicesAction(next.map((s) => s.id));
-      if (res.error) toast.error(res.error);
-      else if (res.success) {
+      if (res.error) {
+        setServices(previous);
+        toast.error(res.error);
+      } else if (res.success) {
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -111,7 +109,6 @@ export function ServiceManager({
       else if (res.success) {
         if (editing?.id === service.id) cancelEdit();
         toast.success(res.success);
-        router.refresh();
       }
     });
   };
@@ -281,6 +278,7 @@ function ServiceForm({
   const [thumbUrl, setThumbUrl] = useState<string | null>(
     editing?.thumb_url ?? null
   );
+  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, startSave] = useTransition();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -459,6 +457,7 @@ function ServiceForm({
             imageUrl={imageUrl}
             thumbUrl={thumbUrl}
             disabled={isSaving}
+            onUploadingChange={setIsUploading}
             onChange={(next) => {
               setImageUrl(next.imageUrl);
               setThumbUrl(next.thumbUrl);
@@ -483,7 +482,12 @@ function ServiceForm({
           </label>
         </div>
 
-        <Button type="submit" variant="primary" size="md" disabled={isSaving}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          disabled={isSaving || isUploading}
+        >
           {isSaving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

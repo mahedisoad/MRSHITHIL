@@ -13,6 +13,9 @@ export interface PricingActionState {
   success?: string;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function parseRequiredPrice(
   raw: FormDataEntryValue | null,
   invalidMsg: string
@@ -60,20 +63,6 @@ function buildPricingSchema(t: Awaited<ReturnType<typeof getAdminT>>["t"]) {
   });
 }
 
-async function clearOtherFeaturedPackages(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  exceptId?: string
-) {
-  let query = supabase
-    .from("pricing_packages")
-    .update({ is_featured: false })
-    .eq("is_featured", true);
-  if (exceptId) {
-    query = query.neq("id", exceptId);
-  }
-  await query;
-}
-
 export async function createPricingAction(
   _prev: PricingActionState,
   formData: FormData
@@ -110,19 +99,32 @@ export async function createPricingAction(
   const features = parseFeaturesJson(formData.get("features_json"));
   const supabase = await createClient();
 
-  // Only one pricing package can be featured at a time.
-  if (parsed.data.is_featured) {
-    await clearOtherFeaturedPackages(supabase);
+  // Insert with is_featured=false first, then atomically swap featured via RPC
+  // so a failed swap never leaves multiple packages featured or clears existing.
+  const { data: inserted, error } = await supabase
+    .from("pricing_packages")
+    .insert({
+      ...parsed.data,
+      is_featured: false,
+      price_bdt: priceCheck.value,
+      features,
+    })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (error || !inserted) {
+    return { error: t.pricing.messages.createError };
   }
 
-  const { error } = await supabase.from("pricing_packages").insert({
-    ...parsed.data,
-    price_bdt: priceCheck.value,
-    features,
-  });
-
-  if (error) {
-    return { error: t.pricing.messages.createError };
+  if (parsed.data.is_featured) {
+    const { error: featError } = await supabase.rpc(
+      "admin_set_featured_pricing_package",
+      { target_id: inserted.id }
+    );
+    if (featError) {
+      revalidatePath("/admin/pricing");
+      return { error: t.pricing.messages.featuredError };
+    }
   }
 
   revalidatePath("/admin/pricing");
@@ -170,18 +172,17 @@ export async function updatePricingAction(
 
   const { data: existing } = await supabase
     .from("pricing_packages")
-    .select("image_url")
+    .select("image_url, is_featured")
     .eq("id", packageId)
-    .maybeSingle<Pick<PricingPackageRow, "image_url">>();
+    .maybeSingle<Pick<PricingPackageRow, "image_url" | "is_featured">>();
 
-  if (parsed.data.is_featured) {
-    await clearOtherFeaturedPackages(supabase, packageId);
-  }
+  const { is_featured: wantFeatured, ...nonFeaturedFields } = parsed.data;
 
   const { error } = await supabase
     .from("pricing_packages")
     .update({
-      ...parsed.data,
+      ...nonFeaturedFields,
+      ...(wantFeatured ? {} : { is_featured: false }),
       price_bdt: priceCheck.value,
       features,
     })
@@ -189,6 +190,17 @@ export async function updatePricingAction(
 
   if (error) {
     return { error: t.pricing.messages.updateError };
+  }
+
+  if (wantFeatured && !existing?.is_featured) {
+    const { error: featError } = await supabase.rpc(
+      "admin_set_featured_pricing_package",
+      { target_id: packageId }
+    );
+    if (featError) {
+      revalidatePath("/admin/pricing");
+      return { error: t.pricing.messages.featuredError };
+    }
   }
 
   if (existing?.image_url && existing.image_url !== parsed.data.image_url) {
@@ -235,48 +247,60 @@ export async function togglePricingFeaturedAction(
   const supabase = await createClient();
 
   if (nextFeatured) {
-    await clearOtherFeaturedPackages(supabase, packageId);
+    const { data: isActive, error: rpcError } = await supabase.rpc(
+      "admin_set_featured_pricing_package",
+      { target_id: packageId }
+    );
+
+    if (rpcError) {
+      return { error: t.pricing.messages.featuredError };
+    }
+
+    revalidatePath("/admin/pricing");
+    revalidatePath("/pricing");
+    revalidatePath("/");
+
+    return {
+      success: isActive
+        ? t.pricing.messages.featuredSet
+        : t.pricing.messages.featuredSetInactive,
+    };
   }
 
-  const { data: pkg, error } = await supabase
+  const { error } = await supabase
     .from("pricing_packages")
-    .update({ is_featured: nextFeatured })
-    .eq("id", packageId)
-    .select("is_active")
-    .single<Pick<PricingPackageRow, "is_active">>();
+    .update({ is_featured: false })
+    .eq("id", packageId);
 
-  if (error || !pkg) {
+  if (error) {
     return { error: t.pricing.messages.featuredError };
   }
 
   revalidatePath("/admin/pricing");
   revalidatePath("/pricing");
   revalidatePath("/");
-
-  if (nextFeatured && !pkg.is_active) {
-    return { success: t.pricing.messages.featuredSetInactive };
-  }
-
-  return {
-    success: nextFeatured
-      ? t.pricing.messages.featuredSet
-      : t.pricing.messages.featuredRemoved,
-  };
+  return { success: t.pricing.messages.featuredRemoved };
 }
 
 export async function reorderPricingAction(
   orderedIds: string[]
 ): Promise<PricingActionState> {
   const [, { t }] = await Promise.all([requireAdmin(), getAdminT()]);
+
+  if (
+    orderedIds.length === 0 ||
+    new Set(orderedIds).size !== orderedIds.length ||
+    !orderedIds.every((id) => UUID_RE.test(id))
+  ) {
+    return { error: t.pricing.messages.reorderError };
+  }
+
   const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_reorder_pricing_packages", {
+    ordered_ids: orderedIds,
+  });
 
-  const results = await Promise.all(
-    orderedIds.map((id, index) =>
-      supabase.from("pricing_packages").update({ sort_order: index }).eq("id", id)
-    )
-  );
-
-  if (results.some((r) => r.error)) {
+  if (error) {
     return { error: t.pricing.messages.reorderError };
   }
 
