@@ -1,7 +1,7 @@
 # State
 
-- **Current Phase:** Phase 3 complete (manual check passed) — ready when user wants **Phase 4**
-- **Last Completed Step:** Completed and verified **Phase 3: Public website and dynamic homepage** (incl. `3D` text update & hero `1.3` line-height)
+- **Current Phase:** Phase 4 complete — awaiting user approval to proceed to **Phase 5**
+- **Last Completed Step:** Executed and verified **Phase 4: Project management and image gallery** (Categories & Projects CRUD, magic-byte + WebP upload pipeline, safe storage cleanup, `/projects` filter/search, `/projects/[slug]` with lightbox & 404 for drafts)
 - **Active Blockers:** None.
-- **Git Baseline:** Phase 3 complete on `main`
-- **Next Action:** Do not start Phase 4 until the user requests `/gsd-plan-phase 4`.
+- **Git Baseline:** Phase 4 committed on `main`
+- **Next Action:** Wait for user approval before planning/executing **Phase 5: Services and pricing management**.

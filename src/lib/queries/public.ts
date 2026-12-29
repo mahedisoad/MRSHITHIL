@@ -5,6 +5,7 @@ import type {
   PricingPackageRow,
   ProfessionalTitleRow,
   ProjectCategoryRow,
+  ProjectImageRow,
   ProjectRow,
   ServiceRow,
   SiteSettingsRow,
@@ -200,6 +201,38 @@ export async function getPublishedProjects(): Promise<PublicProjectCard[]> {
     return mapProjectsWithCategories(data as ProjectRow[]);
   } catch {
     return [];
+  }
+}
+
+export async function getPublishedProjectBySlug(slug: string): Promise<{
+  project: PublicProjectCard;
+  images: ProjectImageRow[];
+} | null> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle<ProjectRow>();
+
+    if (error || !data) return null;
+
+    const [mapped] = await mapProjectsWithCategories([data]);
+    const { data: images } = await supabase
+      .from("project_images")
+      .select("*")
+      .eq("project_id", data.id)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    return {
+      project: mapped,
+      images: (images as ProjectImageRow[]) ?? [],
+    };
+  } catch {
+    return null;
   }
 }
 

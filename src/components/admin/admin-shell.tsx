@@ -34,8 +34,8 @@ interface AdminNavItem {
 
 const adminNavItems: AdminNavItem[] = [
   { href: "/admin", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
-  { href: "/admin/projects", label: "প্রজেক্ট", icon: FolderKanban, readyInPhase: 4 },
-  { href: "/admin/categories", label: "ক্যাটাগরি", icon: Tags, readyInPhase: 4 },
+  { href: "/admin/projects", label: "প্রজেক্ট", icon: FolderKanban },
+  { href: "/admin/categories", label: "ক্যাটাগরি", icon: Tags },
   { href: "/admin/services", label: "সেবা", icon: Wrench, readyInPhase: 5 },
   { href: "/admin/pricing", label: "মূল্য তালিকা", icon: CreditCard, readyInPhase: 5 },
   { href: "/admin/comments", label: "মন্তব্য", icon: MessageSquare, readyInPhase: 6 },

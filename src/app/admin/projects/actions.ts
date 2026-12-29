@@ -1,0 +1,537 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { requireAdmin } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { isValidEnglishSlug } from "@/lib/utils/slug";
+import { cleanupUnusedMediaFile } from "@/lib/media/cleanup";
+import type { ProjectImageRow, ProjectRow } from "@/types/database";
+
+const projectSchema = z.object({
+  title: z.string().trim().min(1, "প্রজেক্টের শিরোনাম লিখুন।").max(200),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "ইংরেজি স্লাগ লিখুন।")
+    .max(150)
+    .refine(isValidEnglishSlug, {
+      message:
+        "স্লাগে শুধুমাত্র ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও হাইফেন (-) ব্যবহার করুন।",
+    }),
+  category_id: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v)),
+  short_description: z.string().trim().max(400).default(""),
+  description: z.string().trim().max(10000).default(""),
+  location: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => (v === "" ? null : v)),
+  design_type: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => (v === "" ? null : v)),
+  completion_date: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v)),
+  status: z.enum(["draft", "published"]).default("draft"),
+  is_featured: z.boolean().default(false),
+  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+  seo_title: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => (v === "" ? null : v)),
+  seo_description: z
+    .string()
+    .trim()
+    .max(400)
+    .transform((v) => (v === "" ? null : v)),
+});
+
+export interface ProjectActionState {
+  error?: string;
+  success?: string;
+}
+
+function parseDetailsJson(raw: FormDataEntryValue | null): Record<string, string> {
+  if (typeof raw !== "string" || !raw.trim()) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const clean: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const key = String(k).trim();
+      const val = String(v ?? "").trim();
+      if (key && val) {
+        clean[key.slice(0, 80)] = val.slice(0, 200);
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export async function createProjectAction(
+  _prev: ProjectActionState,
+  formData: FormData
+): Promise<ProjectActionState> {
+  await requireAdmin();
+
+  const parsed = projectSchema.safeParse({
+    title: formData.get("title"),
+    slug: formData.get("slug"),
+    category_id: formData.get("category_id") ?? "",
+    short_description: formData.get("short_description") ?? "",
+    description: formData.get("description") ?? "",
+    location: formData.get("location") ?? "",
+    design_type: formData.get("design_type") ?? "",
+    completion_date: formData.get("completion_date") ?? "",
+    status: formData.get("status") === "published" ? "published" : "draft",
+    is_featured: formData.get("is_featured") === "on",
+    sort_order: formData.get("sort_order") ?? 0,
+    seo_title: formData.get("seo_title") ?? "",
+    seo_description: formData.get("seo_description") ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "তথ্যগুলো সঠিকভাবে দিন।",
+    };
+  }
+
+  const details = parseDetailsJson(formData.get("details_json"));
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("projects")
+    .insert({
+      ...parsed.data,
+      details,
+      published_at:
+        parsed.data.status === "published" ? new Date().toISOString() : null,
+    })
+    .select("id")
+    .single<{ id: string }>();
+
+  if (error || !data) {
+    if (error?.code === "23505") {
+      return { error: "এই ইংরেজি স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে।" };
+    }
+    return { error: "প্রজেক্ট তৈরি করা যায়নি।" };
+  }
+
+  revalidatePath("/admin/projects");
+  revalidatePath("/projects");
+  revalidatePath("/");
+  redirect(`/admin/projects/${data.id}`);
+}
+
+export async function updateProjectAction(
+  projectId: string,
+  _prev: ProjectActionState,
+  formData: FormData
+): Promise<ProjectActionState> {
+  await requireAdmin();
+
+  const parsed = projectSchema.safeParse({
+    title: formData.get("title"),
+    slug: formData.get("slug"),
+    category_id: formData.get("category_id") ?? "",
+    short_description: formData.get("short_description") ?? "",
+    description: formData.get("description") ?? "",
+    location: formData.get("location") ?? "",
+    design_type: formData.get("design_type") ?? "",
+    completion_date: formData.get("completion_date") ?? "",
+    status: formData.get("status") === "published" ? "published" : "draft",
+    is_featured: formData.get("is_featured") === "on",
+    sort_order: formData.get("sort_order") ?? 0,
+    seo_title: formData.get("seo_title") ?? "",
+    seo_description: formData.get("seo_description") ?? "",
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "তথ্যগুলো সঠিকভাবে দিন।",
+    };
+  }
+
+  const details = parseDetailsJson(formData.get("details_json"));
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("projects")
+    .select("published_at, slug")
+    .eq("id", projectId)
+    .maybeSingle<Pick<ProjectRow, "published_at" | "slug">>();
+
+  const publishedAt =
+    parsed.data.status === "published"
+      ? existing?.published_at ?? new Date().toISOString()
+      : existing?.published_at ?? null;
+
+  const { error } = await supabase
+    .from("projects")
+    .update({
+      ...parsed.data,
+      details,
+      published_at: publishedAt,
+    })
+    .eq("id", projectId);
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: "এই ইংরেজি স্লাগটি ইতিমধ্যে ব্যবহৃত হয়েছে।" };
+    }
+    return { error: "প্রজেক্ট হালনাগাদ করা যায়নি।" };
+  }
+
+  revalidatePath("/admin/projects");
+  revalidatePath(`/admin/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${parsed.data.slug}`);
+  if (existing?.slug && existing.slug !== parsed.data.slug) {
+    revalidatePath(`/projects/${existing.slug}`);
+  }
+  revalidatePath("/");
+
+  return { success: "প্রজেক্টের তথ্য সংরক্ষণ করা হয়েছে।" };
+}
+
+export async function toggleProjectPublishAction(
+  projectId: string,
+  nextStatus: "draft" | "published"
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: existing } = await supabase
+    .from("projects")
+    .select("slug, published_at")
+    .eq("id", projectId)
+    .maybeSingle<Pick<ProjectRow, "slug" | "published_at">>();
+
+  const { error } = await supabase
+    .from("projects")
+    .update({
+      status: nextStatus,
+      published_at:
+        nextStatus === "published"
+          ? existing?.published_at ?? new Date().toISOString()
+          : existing?.published_at ?? null,
+    })
+    .eq("id", projectId);
+
+  if (error) {
+    return { error: "স্ট্যাটাস পরিবর্তন করা যায়নি।" };
+  }
+
+  revalidatePath("/admin/projects");
+  revalidatePath("/projects");
+  if (existing?.slug) {
+    revalidatePath(`/projects/${existing.slug}`);
+  }
+  revalidatePath("/");
+  return { success: "প্রকাশের অবস্থা হালনাগাদ হয়েছে।" };
+}
+
+export async function toggleProjectFeaturedAction(
+  projectId: string,
+  nextFeatured: boolean
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("projects")
+    .update({ is_featured: nextFeatured })
+    .eq("id", projectId);
+
+  if (error) {
+    return { error: "ফিচার্ড অবস্থা পরিবর্তন করা যায়নি।" };
+  }
+
+  revalidatePath("/admin/projects");
+  revalidatePath("/");
+  return { success: "ফিচার্ড অবস্থা হালনাগাদ হয়েছে।" };
+}
+
+export async function deleteProjectAction(
+  projectId: string
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const [{ data: project }, { data: images }] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("slug, cover_image_url")
+      .eq("id", projectId)
+      .maybeSingle<Pick<ProjectRow, "slug" | "cover_image_url">>(),
+    supabase
+      .from("project_images")
+      .select("media_file_id, image_url")
+      .eq("project_id", projectId),
+  ]);
+
+  const { error } = await supabase
+    .from("projects")
+    .delete()
+    .eq("id", projectId);
+
+  if (error) {
+    return { error: "প্রজেক্ট মুছে ফেলা যায়নি।" };
+  }
+
+  // Safely clean up any orphaned storage files no longer referenced anywhere.
+  for (const img of images ?? []) {
+    await cleanupUnusedMediaFile(
+      supabase,
+      img.media_file_id as string | null,
+      img.image_url as string | null
+    );
+  }
+  if (project?.cover_image_url) {
+    await cleanupUnusedMediaFile(supabase, null, project.cover_image_url);
+  }
+
+  revalidatePath("/admin/projects");
+  revalidatePath("/projects");
+  if (project?.slug) {
+    revalidatePath(`/projects/${project.slug}`);
+  }
+  revalidatePath("/");
+  return { success: "প্রজেক্টটি মুছে ফেলা হয়েছে।" };
+}
+
+export async function attachProjectImageAction(input: {
+  projectId: string;
+  mediaFileId: string;
+  imageUrl: string;
+  thumbUrl: string | null;
+  altText: string;
+}): Promise<{ error?: string; image?: ProjectImageRow }> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const [{ count }, { data: project }] = await Promise.all([
+    supabase
+      .from("project_images")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", input.projectId),
+    supabase
+      .from("projects")
+      .select("cover_image_url, slug")
+      .eq("id", input.projectId)
+      .maybeSingle<Pick<ProjectRow, "cover_image_url" | "slug">>(),
+  ]);
+
+  const isFirstCover = !project?.cover_image_url && (count ?? 0) === 0;
+
+  const { data: inserted, error } = await supabase
+    .from("project_images")
+    .insert({
+      project_id: input.projectId,
+      media_file_id: input.mediaFileId,
+      image_url: input.imageUrl,
+      thumb_url: input.thumbUrl,
+      alt_text: input.altText.slice(0, 200),
+      is_cover: isFirstCover,
+      sort_order: count ?? 0,
+    })
+    .select("*")
+    .single<ProjectImageRow>();
+
+  if (error || !inserted) {
+    return { error: "গ্যালারিতে ছবি যুক্ত করা যায়নি।" };
+  }
+
+  if (isFirstCover) {
+    await supabase
+      .from("projects")
+      .update({
+        cover_image_url: input.imageUrl,
+        cover_thumb_url: input.thumbUrl,
+      })
+      .eq("id", input.projectId);
+  }
+
+  revalidatePath(`/admin/projects/${input.projectId}`);
+  revalidatePath("/projects");
+  if (project?.slug) {
+    revalidatePath(`/projects/${project.slug}`);
+  }
+  revalidatePath("/");
+
+  return { image: inserted };
+}
+
+export async function setProjectCoverImageAction(
+  projectId: string,
+  imageId: string
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: img } = await supabase
+    .from("project_images")
+    .select("id, image_url, thumb_url")
+    .eq("id", imageId)
+    .eq("project_id", projectId)
+    .maybeSingle<Pick<ProjectImageRow, "id" | "image_url" | "thumb_url">>();
+
+  if (!img) {
+    return { error: "ছবিটি পাওয়া যায়নি।" };
+  }
+
+  await supabase
+    .from("project_images")
+    .update({ is_cover: false })
+    .eq("project_id", projectId);
+
+  await supabase
+    .from("project_images")
+    .update({ is_cover: true })
+    .eq("id", imageId)
+    .eq("project_id", projectId);
+
+  await supabase
+    .from("projects")
+    .update({
+      cover_image_url: img.image_url,
+      cover_thumb_url: img.thumb_url,
+    })
+    .eq("id", projectId);
+
+  revalidatePath(`/admin/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath("/");
+  return { success: "কভার ছবি নির্ধারণ করা হয়েছে।" };
+}
+
+export async function reorderProjectImagesAction(
+  projectId: string,
+  orderedIds: string[]
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      supabase
+        .from("project_images")
+        .update({ sort_order: index })
+        .eq("id", id)
+        .eq("project_id", projectId)
+    )
+  );
+
+  revalidatePath(`/admin/projects/${projectId}`);
+  revalidatePath("/projects");
+  return { success: "ছবির ক্রম হালনাগাদ হয়েছে।" };
+}
+
+export async function updateProjectImageAltAction(
+  projectId: string,
+  imageId: string,
+  altText: string
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("project_images")
+    .update({ alt_text: altText.trim().slice(0, 200) })
+    .eq("id", imageId)
+    .eq("project_id", projectId);
+
+  if (error) {
+    return { error: "ছবির বিবরণ সংরক্ষণ করা যায়নি।" };
+  }
+
+  revalidatePath(`/admin/projects/${projectId}`);
+  return { success: "ছবির বিবরণ হালনাগাদ হয়েছে।" };
+}
+
+export async function deleteProjectImageAction(
+  projectId: string,
+  imageId: string
+): Promise<ProjectActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+
+  const { data: target } = await supabase
+    .from("project_images")
+    .select("*")
+    .eq("id", imageId)
+    .eq("project_id", projectId)
+    .maybeSingle<ProjectImageRow>();
+
+  if (!target) {
+    return { error: "ছবিটি পাওয়া যায়নি।" };
+  }
+
+  const { error } = await supabase
+    .from("project_images")
+    .delete()
+    .eq("id", imageId)
+    .eq("project_id", projectId);
+
+  if (error) {
+    return { error: "ছবিটি মুছে ফেলা যায়নি।" };
+  }
+
+  // If the deleted image was cover, promote the next remaining image or clear cover
+  if (target.is_cover) {
+    const { data: nextImg } = await supabase
+      .from("project_images")
+      .select("*")
+      .eq("project_id", projectId)
+      .order("sort_order", { ascending: true })
+      .limit(1)
+      .maybeSingle<ProjectImageRow>();
+
+    if (nextImg) {
+      await supabase
+        .from("project_images")
+        .update({ is_cover: true })
+        .eq("id", nextImg.id);
+
+      await supabase
+        .from("projects")
+        .update({
+          cover_image_url: nextImg.image_url,
+          cover_thumb_url: nextImg.thumb_url,
+        })
+        .eq("id", projectId);
+    } else {
+      await supabase
+        .from("projects")
+        .update({
+          cover_image_url: null,
+          cover_thumb_url: null,
+        })
+        .eq("id", projectId);
+    }
+  }
+
+  await cleanupUnusedMediaFile(
+    supabase,
+    target.media_file_id,
+    target.image_url
+  );
+
+  revalidatePath(`/admin/projects/${projectId}`);
+  revalidatePath("/projects");
+  revalidatePath("/");
+  return { success: "ছবিটি মুছে ফেলা হয়েছে।" };
+}
