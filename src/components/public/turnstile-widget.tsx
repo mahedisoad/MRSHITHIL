@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -35,12 +35,16 @@ export function TurnstileWidget({
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
 
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
   useEffect(() => {
     if (!siteKey) return;
 
     let cancelled = false;
+    setLoadError(false);
 
     const renderWidget = () => {
       if (cancelled || !containerRef.current || !window.turnstile) return;
@@ -55,6 +59,16 @@ export function TurnstileWidget({
       });
     };
 
+    const handleScriptError = () => {
+      if (cancelled) return;
+      onTokenRef.current("");
+      setLoadError(true);
+      const failedEl = document.getElementById(SCRIPT_ID);
+      if (failedEl) failedEl.remove();
+    };
+
+    let attachedScript: HTMLScriptElement | null = null;
+
     if (window.turnstile) {
       renderWidget();
     } else {
@@ -68,21 +82,24 @@ export function TurnstileWidget({
         script.defer = true;
         document.head.appendChild(script);
       }
-      script.addEventListener("load", renderWidget);
-      return () => {
-        cancelled = true;
-        script?.removeEventListener("load", renderWidget);
-      };
+      attachedScript = script;
+      attachedScript.addEventListener("load", renderWidget);
+      attachedScript.addEventListener("error", handleScriptError);
     }
 
+    // Unified cleanup for both initialization branches
     return () => {
       cancelled = true;
+      if (attachedScript) {
+        attachedScript.removeEventListener("load", renderWidget);
+        attachedScript.removeEventListener("error", handleScriptError);
+      }
       if (widgetIdRef.current && window.turnstile) {
         window.turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey]);
+  }, [siteKey, retryCount]);
 
   useEffect(() => {
     if (resetSignal === 0) return;
@@ -97,6 +114,21 @@ export function TurnstileWidget({
       <p className="text-xs text-danger">
         নিরাপত্তা যাচাইকরণ (Turnstile) সাইট কী কনফিগার করা হয়নি।
       </p>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="rounded-[var(--radius-sm)] border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+        <p>নিরাপত্তা যাচাইকরণ লোড করা যায়নি।</p>
+        <button
+          type="button"
+          onClick={() => setRetryCount((c) => c + 1)}
+          className="mt-1 cursor-pointer font-semibold underline underline-offset-2"
+        >
+          আবার চেষ্টা করুন
+        </button>
+      </div>
     );
   }
 

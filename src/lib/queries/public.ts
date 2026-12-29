@@ -190,6 +190,77 @@ export interface PublicCommentItem {
   created_at: string;
 }
 
+export const PUBLIC_COMMENTS_PAGE_SIZE = 10;
+
+interface ApprovedCommentJoinRow {
+  id: string;
+  author_name: string;
+  comment: string;
+  created_at: string;
+  project_ratings: { rating: number } | null;
+}
+
+function mapApprovedComments(rows: ApprovedCommentJoinRow[]): PublicCommentItem[] {
+  return rows.map((c) => ({
+    id: c.id,
+    author_name: c.author_name || "অজ্ঞাত দর্শক",
+    comment: c.comment,
+    rating: c.project_ratings?.rating ?? null,
+    created_at: c.created_at,
+  }));
+}
+
+export async function getApprovedProjectCommentsPage(
+  slug: string,
+  page = 1
+): Promise<{
+  comments: PublicCommentItem[];
+  totalComments: number;
+  hasMore: boolean;
+} | null> {
+  try {
+    const supabase = await createClient();
+    const { data: project, error: projErr } = await supabase
+      .from("projects")
+      .select("id")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle<{ id: string }>();
+
+    if (projErr || !project) return null;
+
+    const safePage = Math.max(1, Math.floor(page));
+    const from = (safePage - 1) * PUBLIC_COMMENTS_PAGE_SIZE;
+    const to = from + PUBLIC_COMMENTS_PAGE_SIZE - 1;
+
+    const { data, count, error } = await supabase
+      .from("project_comments")
+      .select("id, author_name, comment, created_at, project_ratings(rating)", {
+        count: "exact",
+      })
+      .eq("project_id", project.id)
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+
+    if (error) return null;
+
+    const totalComments = count ?? 0;
+    const comments = mapApprovedComments(
+      (data as unknown as ApprovedCommentJoinRow[]) ?? []
+    );
+
+    return {
+      comments,
+      totalComments,
+      hasMore: from + comments.length < totalComments,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const getPublishedProjectBySlug = cache(
   async (
     slug: string
@@ -198,6 +269,8 @@ export const getPublishedProjectBySlug = cache(
     images: ProjectImageRow[];
     ratingSummary: PublicRatingSummary;
     comments: PublicCommentItem[];
+    totalComments: number;
+    hasMoreComments: boolean;
   } | null> => {
     try {
       const supabase = await createClient();
@@ -212,66 +285,61 @@ export const getPublishedProjectBySlug = cache(
 
       const [mapped] = mapJoinedProjects([data]);
 
-      const [{ data: images }, { data: ratings }, { data: comments }] =
-        await Promise.all([
-          supabase
-            .from("project_images")
-            .select("*")
-            .eq("project_id", data.id)
-            .order("sort_order", { ascending: true })
-            .order("created_at", { ascending: true }),
-          supabase
-            .from("project_ratings")
-            .select("id, rating")
-            .eq("project_id", data.id)
-            .eq("status", "approved"),
-          supabase
-            .from("project_comments")
-            .select("id, author_name, comment, rating_id, created_at")
-            .eq("project_id", data.id)
-            .eq("status", "approved")
-            .order("created_at", { ascending: false }),
-        ]);
+      const [
+        { data: images },
+        { data: summaryRows },
+        { data: commentRows, count: totalCommentsCount },
+      ] = await Promise.all([
+        supabase
+          .from("project_images")
+          .select("*")
+          .eq("project_id", data.id)
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true }),
+        supabase.rpc("get_project_rating_summary", {
+          p_project_id: data.id,
+        }),
+        supabase
+          .from("project_comments")
+          .select(
+            "id, author_name, comment, created_at, project_ratings(rating)",
+            { count: "exact" }
+          )
+          .eq("project_id", data.id)
+          .eq("status", "approved")
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(0, PUBLIC_COMMENTS_PAGE_SIZE - 1),
+      ]);
 
-      const approvedRatings = (ratings as Array<{ id: string; rating: number }>) ?? [];
-      const ratingById = new Map(approvedRatings.map((r) => [r.id, r.rating]));
+      const summaryRow = Array.isArray(summaryRows)
+        ? summaryRows[0]
+        : summaryRows;
 
-      const totalRatings = approvedRatings.length;
-      const sumRatings = approvedRatings.reduce(
-        (acc, r) => acc + Number(r.rating),
-        0
+      const ratingSummary: PublicRatingSummary = summaryRow
+        ? {
+            averageRating: Number(summaryRow.average_rating),
+            totalRatings: Number(summaryRow.total_ratings),
+            hasRealRatings: Boolean(summaryRow.has_real_ratings),
+          }
+        : {
+            averageRating: Number(data.initial_rating || 4.75),
+            totalRatings: 0,
+            hasRealRatings: false,
+          };
+
+      const comments = mapApprovedComments(
+        (commentRows as unknown as ApprovedCommentJoinRow[]) ?? []
       );
-
-      const ratingSummary: PublicRatingSummary = {
-        averageRating:
-          totalRatings > 0
-            ? Number((sumRatings / totalRatings).toFixed(2))
-            : Number(data.initial_rating || 4.75),
-        totalRatings,
-        hasRealRatings: totalRatings > 0,
-      };
-
-      const mappedComments: PublicCommentItem[] = (
-        (comments as Array<{
-          id: string;
-          author_name: string;
-          comment: string;
-          rating_id: string | null;
-          created_at: string;
-        }>) ?? []
-      ).map((c) => ({
-        id: c.id,
-        author_name: c.author_name || "অজ্ঞাত দর্শক",
-        comment: c.comment,
-        rating: c.rating_id ? ratingById.get(c.rating_id) ?? null : null,
-        created_at: c.created_at,
-      }));
+      const totalComments = totalCommentsCount ?? comments.length;
 
       return {
         project: mapped,
         images: (images as ProjectImageRow[]) ?? [],
         ratingSummary,
-        comments: mappedComments,
+        comments,
+        totalComments,
+        hasMoreComments: comments.length < totalComments,
       };
     } catch {
       return null;

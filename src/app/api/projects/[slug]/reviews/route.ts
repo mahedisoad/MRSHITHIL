@@ -4,7 +4,6 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isValidEnglishSlug } from "@/lib/utils/slug";
 import {
-  extractClientIp,
   resolveVisitorIdentity,
   VISITOR_COOKIE_NAME,
 } from "@/lib/security/visitor-hash";
@@ -58,7 +57,7 @@ export async function POST(
     );
   }
 
-  // Honeypot check (bots fill hidden fields)
+  // Honeypot check
   if (parsed.data.honeypot.trim().length > 0) {
     return NextResponse.json(
       { error: "অনুরোধটি গ্রহণ করা যায়নি।" },
@@ -77,25 +76,8 @@ export async function POST(
     );
   }
 
-  // Fail-closed Turnstile verification
-  const clientIp = extractClientIp(request);
-  const turnstile = await verifyTurnstileToken(
-    parsed.data.turnstileToken,
-    clientIp
-  );
-  if (!turnstile.ok) {
-    return NextResponse.json(
-      {
-        error:
-          turnstile.reason === "missing_secret"
-            ? "নিরাপত্তা যাচাইকরণ কনফিগার করা হয়নি।"
-            : "নিরাপত্তা যাচাইকরণ (Turnstile) ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
-      },
-      { status: turnstile.reason === "missing_secret" ? 503 : 400 }
-    );
-  }
-
-  // Server-side rate limit (max 8 submissions per 15 min per visitor)
+  // Rate limit BEFORE Turnstile verification so repeated rejected tokens are
+  // throttled before hitting Cloudflare.
   const rate = await checkAndRecordRateLimit({
     action: "project_review",
     keyHash: identity.rateLimitHash,
@@ -112,13 +94,30 @@ export async function POST(
     );
   }
 
+  // Fail-closed Turnstile verification
+  const turnstile = await verifyTurnstileToken(
+    parsed.data.turnstileToken,
+    identity.trustedIp
+  );
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      {
+        error:
+          turnstile.reason === "missing_secret"
+            ? "নিরাপত্তা যাচাইকরণ কনফিগার করা হয়নি।"
+            : "নিরাপত্তা যাচাইকরণ (Turnstile) ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।",
+      },
+      { status: turnstile.reason === "missing_secret" ? 503 : 400 }
+    );
+  }
+
   const admin = createAdminClient();
   const { data: project, error: projError } = await admin
     .from("projects")
-    .select("id, initial_rating")
+    .select("id")
     .eq("slug", slug)
     .eq("status", "published")
-    .maybeSingle<{ id: string; initial_rating: number }>();
+    .maybeSingle<{ id: string }>();
 
   if (projError || !project) {
     return NextResponse.json(
@@ -134,87 +133,53 @@ export async function POST(
   let responsePayload: Record<string, unknown>;
 
   if (!cleanComment && ratingValue !== null) {
-    // Star-only rating: auto-approved, one rating per visitor per project (upsert)
-    const { error: upsertErr } = await admin.from("project_ratings").upsert(
+    // Atomic star-only upsert + SQL aggregate across ALL approved rows
+    const { data: summaryRows, error: rpcError } = await admin.rpc(
+      "upsert_star_only_rating",
       {
-        project_id: project.id,
-        visitor_hash: identity.visitorHash,
-        rating: ratingValue,
-        status: "approved",
-      },
-      { onConflict: "project_id,visitor_hash" }
+        p_project_id: project.id,
+        p_visitor_hash: identity.visitorHash,
+        p_rating: ratingValue,
+      }
     );
 
-    if (upsertErr) {
+    if (rpcError) {
       return NextResponse.json(
         { error: "রেটিং সংরক্ষণ করা যায়নি।" },
         { status: 500 }
       );
     }
 
-    const { data: approvedRows } = await admin
-      .from("project_ratings")
-      .select("rating")
-      .eq("project_id", project.id)
-      .eq("status", "approved");
-
-    const count = approvedRows?.length ?? 0;
-    const sum = (approvedRows ?? []).reduce(
-      (acc, r) => acc + Number(r.rating),
-      0
-    );
-
-    const ratingSummary = {
-      averageRating:
-        count > 0 ? Number((sum / count).toFixed(2)) : Number(project.initial_rating || 4.75),
-      totalRatings: count,
-      hasRealRatings: count > 0,
-    };
+    const row = Array.isArray(summaryRows) ? summaryRows[0] : summaryRows;
+    const ratingSummary =
+      row && typeof row.total_ratings === "number"
+        ? {
+            averageRating: Number(row.average_rating),
+            totalRatings: Number(row.total_ratings),
+            hasRealRatings: Boolean(row.has_real_ratings),
+          }
+        : undefined;
 
     revalidatePath(`/projects/${slug}`);
     responsePayload = {
       kind: "rating",
       message: "আপনার রেটিং সফলভাবে যুক্ত হয়েছে। ধন্যবাদ!",
-      ratingSummary,
+      ...(ratingSummary ? { ratingSummary } : {}),
     };
   } else {
-    // Text comment (with optional stars): stays pending; linked rating counts ONLY after approval
-    let linkedRatingId: string | null = null;
-
-    if (ratingValue !== null) {
-      const { data: ratingRow, error: ratingErr } = await admin
-        .from("project_ratings")
-        .upsert(
-          {
-            project_id: project.id,
-            visitor_hash: identity.visitorHash,
-            rating: ratingValue,
-            status: "pending",
-          },
-          { onConflict: "project_id,visitor_hash" }
-        )
-        .select("id")
-        .single<{ id: string }>();
-
-      if (ratingErr || !ratingRow) {
-        return NextResponse.json(
-          { error: "রেটিং সংরক্ষণ করা যায়নি।" },
-          { status: 500 }
-        );
+    // Atomic transaction for comment + optional per-comment pending rating
+    const { error: rpcError } = await admin.rpc(
+      "submit_project_comment_review",
+      {
+        p_project_id: project.id,
+        p_visitor_hash: identity.visitorHash,
+        p_author_name: cleanName,
+        p_comment: cleanComment,
+        p_rating: ratingValue,
       }
-      linkedRatingId = ratingRow.id;
-    }
+    );
 
-    const { error: commentErr } = await admin.from("project_comments").insert({
-      project_id: project.id,
-      rating_id: linkedRatingId,
-      author_name: cleanName,
-      comment: cleanComment,
-      visitor_hash: identity.visitorHash,
-      status: "pending",
-    });
-
-    if (commentErr) {
+    if (rpcError) {
       return NextResponse.json(
         { error: "মন্তব্য সংরক্ষণ করা যায়নি।" },
         { status: 500 }

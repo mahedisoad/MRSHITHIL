@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, MessageSquare, Send, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,14 +17,26 @@ import type {
 export function ProjectReviewsSection({
   slug,
   initialRatingSummary,
-  comments,
+  initialComments,
+  initialTotalComments,
+  initialHasMoreComments,
 }: {
   slug: string;
   initialRatingSummary: PublicRatingSummary;
-  comments: PublicCommentItem[];
+  initialComments: PublicCommentItem[];
+  initialTotalComments: number;
+  initialHasMoreComments: boolean;
 }) {
+  const router = useRouter();
   const [ratingSummary, setRatingSummary] =
     useState<PublicRatingSummary>(initialRatingSummary);
+  const [comments, setComments] =
+    useState<PublicCommentItem[]>(initialComments);
+  const [totalComments, setTotalComments] = useState(initialTotalComments);
+  const [hasMore, setHasMore] = useState(initialHasMoreComments);
+  const [commentsPage, setCommentsPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const [authorName, setAuthorName] = useState("");
   const [comment, setComment] = useState("");
   const [selectedRating, setSelectedRating] = useState<number | null>(null);
@@ -37,6 +50,30 @@ export function ProjectReviewsSection({
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const handleLoadMoreComments = async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    const nextPage = commentsPage + 1;
+    try {
+      const res = await fetch(
+        `/api/projects/${encodeURIComponent(slug)}/comments?page=${nextPage}`
+      );
+      if (res.ok) {
+        const data = (await res.json()) as {
+          comments: PublicCommentItem[];
+          totalComments: number;
+          hasMore: boolean;
+        };
+        setComments((prev) => [...prev, ...data.comments]);
+        setTotalComments(data.totalComments);
+        setHasMore(data.hasMore);
+        setCommentsPage(nextPage);
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -60,17 +97,20 @@ export function ProjectReviewsSection({
 
     setSubmitting(true);
     try {
-      const res = await fetch(`/api/projects/${encodeURIComponent(slug)}/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          authorName,
-          comment,
-          rating: selectedRating,
-          honeypot,
-          turnstileToken,
-        }),
-      });
+      const res = await fetch(
+        `/api/projects/${encodeURIComponent(slug)}/reviews`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authorName,
+            comment,
+            rating: selectedRating,
+            honeypot,
+            turnstileToken,
+          }),
+        }
+      );
 
       let payload: {
         message?: string;
@@ -89,13 +129,18 @@ export function ProjectReviewsSection({
         setFeedback({
           type: "error",
           text:
-            payload?.error || "দুঃখিত, এই মুহূর্তে জমা দেওয়া যায়নি। আবার চেষ্টা করুন।",
+            payload?.error ||
+            "দুঃখিত, এই মুহূর্তে জমা দেওয়া যায়নি। আবার চেষ্টা করুন।",
         });
         return;
       }
 
-      if (payload?.kind === "rating" && payload.ratingSummary) {
-        setRatingSummary(payload.ratingSummary);
+      if (payload?.kind === "rating") {
+        if (payload.ratingSummary) {
+          setRatingSummary(payload.ratingSummary);
+        }
+        // Sync the server-rendered page header rating display
+        router.refresh();
       }
 
       setFeedback({
@@ -295,7 +340,7 @@ export function ProjectReviewsSection({
         {/* Approved Comments List */}
         <div className="space-y-4 lg:col-span-7">
           <h3 className="text-lg font-semibold text-graphite">
-            মন্তব্যসমূহ ({formatBnNumber(comments.length)})
+            মন্তব্যসমূহ ({formatBnNumber(totalComments)})
           </h3>
 
           {comments.length === 0 ? (
@@ -318,10 +363,10 @@ export function ProjectReviewsSection({
                     </p>
                     <div className="flex items-center gap-3">
                       {item.rating !== null ? (
-                        <span
-                          className="inline-flex items-center gap-0.5 text-yale-blue"
-                          aria-label={`${item.rating} স্টার`}
-                        >
+                        <span className="inline-flex items-center gap-0.5 text-yale-blue">
+                          <span className="sr-only">
+                            রেটিং: {formatBnNumber(item.rating)} / ৫
+                          </span>
                           {Array.from({ length: item.rating }).map((_, idx) => (
                             <Star
                               key={idx}
@@ -348,6 +393,31 @@ export function ProjectReviewsSection({
                   </p>
                 </Card>
               ))}
+
+              {hasMore ? (
+                <div className="pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="md"
+                    disabled={loadingMore}
+                    onClick={handleLoadMoreComments}
+                    className="w-full"
+                  >
+                    {loadingMore ? (
+                      <>
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                        লোড হচ্ছে...
+                      </>
+                    ) : (
+                      "আরও মন্তব্য দেখুন"
+                    )}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           )}
         </div>

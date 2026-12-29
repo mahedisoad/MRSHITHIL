@@ -376,6 +376,10 @@ export const adminEn: AdminDictionary = {
     approveBtn: "Approve",
     hideBtn: "Hide",
     empty: "No comments match this filter.",
+    ratingSr: (n: number) => `Rating: ${n} / 5`,
+    prevPage: "Previous",
+    nextPage: "Next",
+    pageOf: (page: number, total: number) => `Page ${page} of ${total}`,
     confirmDelete:
       "Are you sure you want to delete this comment (and its linked rating, if any)?",
     messages: {

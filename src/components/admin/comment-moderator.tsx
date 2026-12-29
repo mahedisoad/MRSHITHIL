@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Check, EyeOff, Loader2, Star, Trash2 } from "lucide-react";
 import {
   approveCommentAction,
@@ -22,42 +23,55 @@ type StatusFilter = "all" | ModerationStatus;
 export function CommentModerator({
   comments,
   projects,
+  statusFilter,
+  projectFilter,
+  page,
+  totalPages,
 }: {
   comments: AdminCommentItem[];
   projects: Array<{ id: string; title: string }>;
+  statusFilter: StatusFilter;
+  projectFilter: string;
+  page: number;
+  totalPages: number;
 }) {
   const { locale, t } = useAdminI18n();
+  const router = useRouter();
   const toast = useToast();
 
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [projectFilter, setProjectFilter] = useState<string>("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  // Track pending IDs independently so concurrent actions cannot overwrite each other.
+  const [busyIds, setBusyIds] = useState<string[]>([]);
 
-  const filtered = useMemo(() => {
-    return comments.filter((c) => {
-      if (statusFilter !== "all" && c.status !== statusFilter) return false;
-      if (projectFilter !== "all" && c.project_id !== projectFilter) return false;
-      return true;
-    });
-  }, [comments, statusFilter, projectFilter]);
+  const navigateFilters = (
+    nextStatus: StatusFilter,
+    nextProject: string,
+    nextPage: number
+  ) => {
+    const params = new URLSearchParams();
+    if (nextStatus !== "all") params.set("status", nextStatus);
+    if (nextProject !== "all") params.set("project", nextProject);
+    if (nextPage > 1) params.set("page", String(nextPage));
+    const qs = params.toString();
+    router.push(qs ? `/admin/comments?${qs}` : "/admin/comments");
+  };
 
-  const handleAction = (
+  const handleAction = async (
     id: string,
     fn: (commentId: string) => Promise<{ error?: string; success?: string }>
   ) => {
-    setBusyId(id);
-    startTransition(async () => {
+    setBusyIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    try {
       const res = await fn(id);
-      setBusyId(null);
       if (res.error) toast.error(res.error);
       else if (res.success) toast.success(res.success);
-    });
+    } finally {
+      setBusyIds((prev) => prev.filter((item) => item !== id));
+    }
   };
 
   const handleDelete = (id: string) => {
     if (!window.confirm(t.comments.confirmDelete)) return;
-    handleAction(id, deleteCommentAction);
+    void handleAction(id, deleteCommentAction);
   };
 
   const statusTabs: Array<{ key: StatusFilter; label: string }> = [
@@ -85,7 +99,7 @@ export function CommentModerator({
             <button
               key={tab.key}
               type="button"
-              onClick={() => setStatusFilter(tab.key)}
+              onClick={() => navigateFilters(tab.key, projectFilter, 1)}
               className={cn(
                 "min-h-9 cursor-pointer rounded-full border px-4 py-1.5 text-xs font-medium transition-colors sm:text-sm",
                 statusFilter === tab.key
@@ -100,7 +114,7 @@ export function CommentModerator({
 
         <select
           value={projectFilter}
-          onChange={(e) => setProjectFilter(e.target.value)}
+          onChange={(e) => navigateFilters(statusFilter, e.target.value, 1)}
           aria-label={t.comments.filterAllProjects}
           className="min-h-10 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2 text-sm text-ink focus:border-accent focus:outline-none sm:w-64"
         >
@@ -113,14 +127,14 @@ export function CommentModerator({
         </select>
       </div>
 
-      {filtered.length === 0 ? (
+      {comments.length === 0 ? (
         <Card className="border-dashed border-dust-grey bg-white p-10 text-center text-sm text-ink-muted">
           {t.comments.empty}
         </Card>
       ) : (
         <div className="space-y-4">
-          {filtered.map((item) => {
-            const rowBusy = isPending && busyId === item.id;
+          {comments.map((item) => {
+            const rowBusy = busyIds.includes(item.id);
             return (
               <Card
                 key={item.id}
@@ -134,6 +148,9 @@ export function CommentModerator({
                     {statusBadge(item.status)}
                     {item.rating !== null ? (
                       <span className="inline-flex items-center gap-0.5 text-yale-blue">
+                        <span className="sr-only">
+                          {t.comments.ratingSr(item.rating)}
+                        </span>
                         {Array.from({ length: item.rating }).map((_, idx) => (
                           <Star
                             key={idx}
@@ -178,7 +195,7 @@ export function CommentModerator({
                       size="sm"
                       disabled={rowBusy}
                       onClick={() =>
-                        handleAction(item.id, approveCommentAction)
+                        void handleAction(item.id, approveCommentAction)
                       }
                     >
                       {rowBusy ? (
@@ -199,7 +216,9 @@ export function CommentModerator({
                       variant="outline"
                       size="sm"
                       disabled={rowBusy}
-                      onClick={() => handleAction(item.id, hideCommentAction)}
+                      onClick={() =>
+                        void handleAction(item.id, hideCommentAction)
+                      }
                     >
                       <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
                       {t.comments.hideBtn}
@@ -221,6 +240,36 @@ export function CommentModerator({
               </Card>
             );
           })}
+
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-between gap-4 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() =>
+                  navigateFilters(statusFilter, projectFilter, page - 1)
+                }
+              >
+                {t.comments.prevPage}
+              </Button>
+              <span className="text-xs text-ink-muted">
+                {t.comments.pageOf(page, totalPages)}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() =>
+                  navigateFilters(statusFilter, projectFilter, page + 1)
+                }
+              >
+                {t.comments.nextPage}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
     </div>

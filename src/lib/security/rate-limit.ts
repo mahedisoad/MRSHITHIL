@@ -2,8 +2,8 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * DB-backed sliding-window rate limiter on rate_limit_events using salted key hashes.
- * Fails closed if the DB check errors.
+ * Atomic DB-backed sliding-window rate limiter via check_and_record_rate_limit
+ * RPC (advisory-locked check + insert in one transaction). Fails closed on error.
  */
 export async function checkAndRecordRateLimit(input: {
   action: string;
@@ -12,33 +12,16 @@ export async function checkAndRecordRateLimit(input: {
   windowMinutes: number;
 }): Promise<{ allowed: boolean }> {
   const admin = createAdminClient();
-  const windowStart = new Date(
-    Date.now() - input.windowMinutes * 60 * 1000
-  ).toISOString();
-
-  const { count, error: countError } = await admin
-    .from("rate_limit_events")
-    .select("id", { count: "exact", head: true })
-    .eq("action", input.action)
-    .eq("key_hash", input.keyHash)
-    .gte("created_at", windowStart);
-
-  if (countError || count === null) {
-    return { allowed: false };
-  }
-
-  if (count >= input.maxRequests) {
-    return { allowed: false };
-  }
-
-  const { error: insertError } = await admin.from("rate_limit_events").insert({
-    action: input.action,
-    key_hash: input.keyHash,
+  const { data, error } = await admin.rpc("check_and_record_rate_limit", {
+    p_action: input.action,
+    p_key_hash: input.keyHash,
+    p_max_requests: input.maxRequests,
+    p_window_minutes: input.windowMinutes,
   });
 
-  if (insertError) {
+  if (error || typeof data !== "boolean") {
     return { allowed: false };
   }
 
-  return { allowed: true };
+  return { allowed: data };
 }

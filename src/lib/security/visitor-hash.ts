@@ -12,20 +12,20 @@ function getHashSalt(): string {
   return salt;
 }
 
-export function extractClientIp(request: Request): string {
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp?.trim()) return cfIp.trim();
+/**
+ * Reads client IP strictly from the configured TRUSTED_IP_HEADER (e.g.
+ * 'cf-connecting-ip' on Cloudflare or 'x-nf-client-connection-ip' on Netlify).
+ * Never trusts arbitrary client-supplied IP headers when unconfigured.
+ */
+export function extractTrustedClientIp(request: Request): string {
+  const trustedHeader = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase();
+  if (!trustedHeader) return "unknown";
 
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded?.trim()) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
+  const raw = request.headers.get(trustedHeader)?.trim();
+  if (!raw) return "unknown";
 
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp?.trim()) return realIp.trim();
-
-  return "unknown";
+  const first = raw.split(",")[0]?.trim();
+  return first || "unknown";
 }
 
 export function hashVisitorIdentifier(rawValue: string): string {
@@ -34,39 +34,50 @@ export function hashVisitorIdentifier(rawValue: string): string {
 }
 
 /**
- * Resolves a stable, anonymous, salted SHA-256 visitor hash from either the
- * HttpOnly pf_vid cookie or client IP + User-Agent. Never stores raw IPs.
- * Throws if VISITOR_HASH_SALT is missing (fail-closed).
+ * Resolves an anonymous, salted SHA-256 visitor hash and rate-limit hash.
+ * - Cookie-bearing requests use `vid:<cookie>` consistently on both 1st and
+ *   subsequent requests.
+ * - Cookieless requests fall back to trusted IP + User-Agent when available.
+ * - Fails closed if VISITOR_HASH_SALT is missing.
  */
 export async function resolveVisitorIdentity(request: Request): Promise<{
   visitorHash: string;
   rateLimitHash: string;
+  trustedIp: string;
   newCookieToken: string | null;
 }> {
-  const ip = extractClientIp(request);
-  const rateLimitHash = hashVisitorIdentifier(`ip:${ip}`);
+  const trustedIp = extractTrustedClientIp(request);
+  const ua = (request.headers.get("user-agent") ?? "").slice(0, 120);
 
   const cookieStore = await cookies();
   const existingToken = cookieStore.get(VISITOR_COOKIE_NAME)?.value?.trim();
 
   if (existingToken && existingToken.length >= 16) {
+    const cookieHash = hashVisitorIdentifier(`vid:${existingToken}`);
+    const rateLimitHash =
+      trustedIp !== "unknown"
+        ? hashVisitorIdentifier(`ip:${trustedIp}`)
+        : cookieHash;
+
     return {
-      visitorHash: hashVisitorIdentifier(`vid:${existingToken}`),
+      visitorHash: cookieHash,
       rateLimitHash,
+      trustedIp,
       newCookieToken: null,
     };
   }
 
   const newToken = crypto.randomUUID();
-  // Use IP + UA for the 24h view dedup key when no cookie was sent yet so
-  // repeated curl/cookieless requests from the same visitor still deduplicate.
-  const ua = request.headers.get("user-agent") ?? "";
-  const dedupSource =
-    ip !== "unknown" ? `ipua:${ip}|${ua.slice(0, 120)}` : `vid:${newToken}`;
+  const visitorHash = hashVisitorIdentifier(`vid:${newToken}`);
+  const rateLimitHash =
+    trustedIp !== "unknown"
+      ? hashVisitorIdentifier(`ip:${trustedIp}`)
+      : hashVisitorIdentifier(`ua:${ua || "anonymous"}`);
 
   return {
-    visitorHash: hashVisitorIdentifier(dedupSource),
+    visitorHash,
     rateLimitHash,
+    trustedIp,
     newCookieToken: newToken,
   };
 }

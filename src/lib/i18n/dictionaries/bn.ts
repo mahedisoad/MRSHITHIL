@@ -375,6 +375,10 @@ export const adminBn = {
     approveBtn: "অনুমোদন করুন",
     hideBtn: "লুকান",
     empty: "এই ফিল্টারে কোনো মন্তব্য পাওয়া যায়নি।",
+    ratingSr: (n: number) => `রেটিং: ${n} / ৫`,
+    prevPage: "আগের পাতা",
+    nextPage: "পরের পাতা",
+    pageOf: (page: number, total: number) => `পাতা ${page} / ${total}`,
     confirmDelete:
       "আপনি কি নিশ্চিতভাবে এই মন্তব্যটি (এবং এর সাথে যুক্ত রেটিং, যদি থাকে) মুছে ফেলতে চান?",
     messages: {

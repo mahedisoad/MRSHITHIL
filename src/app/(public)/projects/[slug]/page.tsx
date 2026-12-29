@@ -59,7 +59,8 @@ export default async function ProjectDetailsPage({
     notFound();
   }
 
-  const { project, images, ratingSummary, comments } = result;
+  const { project, images, ratingSummary, comments, totalComments, hasMoreComments } =
+    result;
   const detailEntries = Object.entries(project.details ?? {});
 
   return (
@@ -228,7 +229,9 @@ export default async function ProjectDetailsPage({
         <ProjectReviewsSection
           slug={project.slug}
           initialRatingSummary={ratingSummary}
-          comments={comments}
+          initialComments={comments}
+          initialTotalComments={totalComments}
+          initialHasMoreComments={hasMoreComments}
         />
       </Container>
     </article>
