@@ -18,7 +18,8 @@ Open **Supabase Dashboard → SQL Editor** and run each file in this exact order
 6. `supabase/migrations/0006_grant_is_admin_anon.sql` (allows `anon` to evaluate `public.is_admin()` in public-read RLS predicates)
 7. `supabase/migrations/0007_views_and_reviews.sql` (unique rating per visitor per project + atomic 24h view counter RPC)
 8. `supabase/migrations/0008_atomic_reviews_and_moderation.sql` (per-comment rating contract + atomic rate-limit, review, summary, and moderation RPCs)
-9. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
+9. `supabase/migrations/0009_fix_shared_comment_ratings.sql` (splits any shared comment rating_id rows and enforces 1:1 ownership)
+10. `supabase/seed.sql` (minimal `site_settings` defaults only — no fake projects)
 
 ## 3. Disable Public Signup
 1. Go to **Authentication → Providers → Email** (or **Authentication → Sign In / Up**).

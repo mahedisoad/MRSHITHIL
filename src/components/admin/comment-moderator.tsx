@@ -240,38 +240,38 @@ export function CommentModerator({
               </Card>
             );
           })}
-
-          {totalPages > 1 ? (
-            <div className="flex items-center justify-between gap-4 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() =>
-                  navigateFilters(statusFilter, projectFilter, page - 1)
-                }
-              >
-                {t.comments.prevPage}
-              </Button>
-              <span className="text-xs text-ink-muted">
-                {t.comments.pageOf(page, totalPages)}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() =>
-                  navigateFilters(statusFilter, projectFilter, page + 1)
-                }
-              >
-                {t.comments.nextPage}
-              </Button>
-            </div>
-          ) : null}
         </div>
       )}
+
+      {totalPages > 1 || page > 1 ? (
+        <div className="flex items-center justify-between gap-4 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() =>
+              navigateFilters(statusFilter, projectFilter, page - 1)
+            }
+          >
+            {t.comments.prevPage}
+          </Button>
+          <span className="text-xs text-ink-muted">
+            {t.comments.pageOf(page, totalPages)}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() =>
+              navigateFilters(statusFilter, projectFilter, page + 1)
+            }
+          >
+            {t.comments.nextPage}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

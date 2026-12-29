@@ -59,8 +59,15 @@ export default async function ProjectDetailsPage({
     notFound();
   }
 
-  const { project, images, ratingSummary, comments, totalComments, hasMoreComments } =
-    result;
+  const {
+    project,
+    images,
+    ratingSummary,
+    comments,
+    totalComments,
+    hasMoreComments,
+    nextCommentsCursor,
+  } = result;
   const detailEntries = Object.entries(project.details ?? {});
 
   return (
@@ -232,6 +239,7 @@ export default async function ProjectDetailsPage({
           initialComments={comments}
           initialTotalComments={totalComments}
           initialHasMoreComments={hasMoreComments}
+          initialNextCursor={nextCommentsCursor}
         />
       </Container>
     </article>

@@ -12,10 +12,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.comments.pageTitle };
 }
 
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value[0];
+  return undefined;
+}
+
 export default async function AdminCommentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; project?: string; page?: string }>;
+  searchParams: Promise<{
+    status?: string | string[];
+    project?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
   const [, params, { t }] = await Promise.all([
     requireAdmin(),
@@ -23,15 +33,19 @@ export default async function AdminCommentsPage({
     getAdminT(),
   ]);
 
+  const rawStatus = firstParam(params.status);
+  const rawProject = firstParam(params.project);
+  const rawPage = firstParam(params.page);
+
   const statusFilter: "all" | ModerationStatus =
-    params.status === "pending" ||
-    params.status === "approved" ||
-    params.status === "hidden"
-      ? params.status
+    rawStatus === "pending" ||
+    rawStatus === "approved" ||
+    rawStatus === "hidden"
+      ? rawStatus
       : "all";
 
-  const projectFilter = params.project?.trim() || "all";
-  const pageNum = Number(params.page ?? "1");
+  const projectFilter = rawProject?.trim() || "all";
+  const pageNum = Number(rawPage ?? "1");
 
   const { comments, totalCount, page, totalPages, projects } =
     await getAdminComments({

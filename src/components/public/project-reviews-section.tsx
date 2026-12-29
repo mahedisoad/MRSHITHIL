@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { TurnstileWidget } from "@/components/public/turnstile-widget";
 import { formatBnNumber } from "@/lib/format";
 import type {
+  PublicCommentCursor,
   PublicCommentItem,
   PublicRatingSummary,
 } from "@/lib/queries/public";
@@ -20,12 +21,14 @@ export function ProjectReviewsSection({
   initialComments,
   initialTotalComments,
   initialHasMoreComments,
+  initialNextCursor,
 }: {
   slug: string;
   initialRatingSummary: PublicRatingSummary;
   initialComments: PublicCommentItem[];
   initialTotalComments: number;
   initialHasMoreComments: boolean;
+  initialNextCursor: PublicCommentCursor | null;
 }) {
   const router = useRouter();
   const [ratingSummary, setRatingSummary] =
@@ -34,8 +37,11 @@ export function ProjectReviewsSection({
     useState<PublicCommentItem[]>(initialComments);
   const [totalComments, setTotalComments] = useState(initialTotalComments);
   const [hasMore, setHasMore] = useState(initialHasMoreComments);
-  const [commentsPage, setCommentsPage] = useState(1);
+  const [nextCursor, setNextCursor] = useState<PublicCommentCursor | null>(
+    initialNextCursor
+  );
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   const [authorName, setAuthorName] = useState("");
   const [comment, setComment] = useState("");
@@ -52,24 +58,34 @@ export function ProjectReviewsSection({
   } | null>(null);
 
   const handleLoadMoreComments = async () => {
-    if (loadingMore || !hasMore) return;
+    if (loadingMore || !hasMore || !nextCursor) return;
     setLoadingMore(true);
-    const nextPage = commentsPage + 1;
+    setLoadMoreError(null);
     try {
+      const params = new URLSearchParams({
+        cursorCreatedAt: nextCursor.createdAt,
+        cursorId: nextCursor.id,
+      });
       const res = await fetch(
-        `/api/projects/${encodeURIComponent(slug)}/comments?page=${nextPage}`
+        `/api/projects/${encodeURIComponent(slug)}/comments?${params.toString()}`
       );
-      if (res.ok) {
-        const data = (await res.json()) as {
-          comments: PublicCommentItem[];
-          totalComments: number;
-          hasMore: boolean;
-        };
-        setComments((prev) => [...prev, ...data.comments]);
-        setTotalComments(data.totalComments);
-        setHasMore(data.hasMore);
-        setCommentsPage(nextPage);
+      if (!res.ok) {
+        setLoadMoreError("আরও মন্তব্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
+        return;
       }
+
+      const data = (await res.json()) as {
+        comments: PublicCommentItem[];
+        totalComments: number;
+        hasMore: boolean;
+        nextCursor: PublicCommentCursor | null;
+      };
+      setComments((prev) => [...prev, ...data.comments]);
+      setTotalComments(data.totalComments);
+      setHasMore(data.hasMore);
+      setNextCursor(data.nextCursor);
+    } catch {
+      setLoadMoreError("আরও মন্তব্য লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।");
     } finally {
       setLoadingMore(false);
     }
@@ -395,27 +411,36 @@ export function ProjectReviewsSection({
               ))}
 
               {hasMore ? (
-                <div className="pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="md"
-                    disabled={loadingMore}
-                    onClick={handleLoadMoreComments}
-                    className="w-full"
-                  >
-                    {loadingMore ? (
-                      <>
-                        <Loader2
-                          className="h-4 w-4 animate-spin"
-                          aria-hidden="true"
-                        />
-                        লোড হচ্ছে...
-                      </>
-                    ) : (
-                      "আরও মন্তব্য দেখুন"
-                    )}
-                  </Button>
+                <div className="space-y-2 pt-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="md"
+                      disabled={loadingMore}
+                      onClick={handleLoadMoreComments}
+                      className="w-full sm:w-auto"
+                    >
+                      {loadingMore ? (
+                        <>
+                          <Loader2
+                            className="h-4 w-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                          লোড হচ্ছে...
+                        </>
+                      ) : loadMoreError ? (
+                        "আবার চেষ্টা করুন"
+                      ) : (
+                        "আরও মন্তব্য দেখুন"
+                      )}
+                    </Button>
+                    {loadMoreError ? (
+                      <p role="alert" className="text-xs text-danger">
+                        {loadMoreError}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>

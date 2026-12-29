@@ -35,9 +35,10 @@ export function hashVisitorIdentifier(rawValue: string): string {
 
 /**
  * Resolves an anonymous, salted SHA-256 visitor hash and rate-limit hash.
- * - Cookie-bearing requests use `vid:<cookie>` consistently on both 1st and
- *   subsequent requests.
- * - Cookieless requests fall back to trusted IP + User-Agent when available.
+ * - Rate-limit quota requires a trusted proxy-controlled IP (`TRUSTED_IP_HEADER`).
+ *   In production, missing trusted IP fails closed rather than trusting
+ *   caller-controlled cookies or User-Agent headers. In local non-production
+ *   dev, falls back to a fixed server quota bucket independent of caller headers.
  * - Fails closed if VISITOR_HASH_SALT is missing.
  */
 export async function resolveVisitorIdentity(request: Request): Promise<{
@@ -47,20 +48,22 @@ export async function resolveVisitorIdentity(request: Request): Promise<{
   newCookieToken: string | null;
 }> {
   const trustedIp = extractTrustedClientIp(request);
-  const ua = (request.headers.get("user-agent") ?? "").slice(0, 120);
+
+  if (trustedIp === "unknown" && process.env.NODE_ENV === "production") {
+    throw new Error("Trusted client IP header is required in production.");
+  }
+
+  const rateLimitHash =
+    trustedIp !== "unknown"
+      ? hashVisitorIdentifier(`ip:${trustedIp}`)
+      : hashVisitorIdentifier("local-dev-quota");
 
   const cookieStore = await cookies();
   const existingToken = cookieStore.get(VISITOR_COOKIE_NAME)?.value?.trim();
 
   if (existingToken && existingToken.length >= 16) {
-    const cookieHash = hashVisitorIdentifier(`vid:${existingToken}`);
-    const rateLimitHash =
-      trustedIp !== "unknown"
-        ? hashVisitorIdentifier(`ip:${trustedIp}`)
-        : cookieHash;
-
     return {
-      visitorHash: cookieHash,
+      visitorHash: hashVisitorIdentifier(`vid:${existingToken}`),
       rateLimitHash,
       trustedIp,
       newCookieToken: null,
@@ -68,14 +71,8 @@ export async function resolveVisitorIdentity(request: Request): Promise<{
   }
 
   const newToken = crypto.randomUUID();
-  const visitorHash = hashVisitorIdentifier(`vid:${newToken}`);
-  const rateLimitHash =
-    trustedIp !== "unknown"
-      ? hashVisitorIdentifier(`ip:${trustedIp}`)
-      : hashVisitorIdentifier(`ua:${ua || "anonymous"}`);
-
   return {
-    visitorHash,
+    visitorHash: hashVisitorIdentifier(`vid:${newToken}`),
     rateLimitHash,
     trustedIp,
     newCookieToken: newToken,

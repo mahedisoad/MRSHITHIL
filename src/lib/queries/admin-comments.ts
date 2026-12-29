@@ -104,8 +104,39 @@ export async function getAdminComments(filters?: {
   const totalCount = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / ADMIN_COMMENTS_PAGE_SIZE));
 
+  let finalRows = rows;
+  let finalPage = page;
+
+  // Recover cleanly if moderation removed the current last page
+  if (totalCount > 0 && page > totalPages) {
+    finalPage = totalPages;
+    const clampedFrom = (finalPage - 1) * ADMIN_COMMENTS_PAGE_SIZE;
+    const clampedTo = clampedFrom + ADMIN_COMMENTS_PAGE_SIZE - 1;
+    let retryQuery = supabase
+      .from("project_comments")
+      .select(
+        "id, project_id, rating_id, author_name, comment, status, created_at, projects(title, slug), project_ratings(rating)"
+      )
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(clampedFrom, clampedTo);
+
+    if (statusFilter !== "all") {
+      retryQuery = retryQuery.eq("status", statusFilter);
+    }
+    if (projectFilter !== "all") {
+      retryQuery = retryQuery.eq("project_id", projectFilter);
+    }
+
+    const { data: clampedRows, error: clampedErr } = await retryQuery;
+    if (clampedErr) {
+      throw new Error(`Failed to load comments: ${clampedErr.message}`);
+    }
+    finalRows = clampedRows;
+  }
+
   const mapped: AdminCommentItem[] = (
-    (rows as unknown as JoinedCommentRow[]) ?? []
+    (finalRows as unknown as JoinedCommentRow[]) ?? []
   ).map((row) => ({
     id: row.id,
     project_id: row.project_id,
@@ -122,7 +153,7 @@ export async function getAdminComments(filters?: {
   return {
     comments: mapped,
     totalCount,
-    page,
+    page: finalPage,
     totalPages,
     projects: (projects as Array<{ id: string; title: string }>) ?? [],
   };

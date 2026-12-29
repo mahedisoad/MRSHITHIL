@@ -210,13 +210,19 @@ function mapApprovedComments(rows: ApprovedCommentJoinRow[]): PublicCommentItem[
   }));
 }
 
+export interface PublicCommentCursor {
+  createdAt: string;
+  id: string;
+}
+
 export async function getApprovedProjectCommentsPage(
   slug: string,
-  page = 1
+  cursor?: PublicCommentCursor | null
 ): Promise<{
   comments: PublicCommentItem[];
   totalComments: number;
   hasMore: boolean;
+  nextCursor: PublicCommentCursor | null;
 } | null> {
   try {
     const supabase = await createClient();
@@ -229,11 +235,7 @@ export async function getApprovedProjectCommentsPage(
 
     if (projErr || !project) return null;
 
-    const safePage = Math.max(1, Math.floor(page));
-    const from = (safePage - 1) * PUBLIC_COMMENTS_PAGE_SIZE;
-    const to = from + PUBLIC_COMMENTS_PAGE_SIZE - 1;
-
-    const { data, count, error } = await supabase
+    let query = supabase
       .from("project_comments")
       .select("id, author_name, comment, created_at, project_ratings(rating)", {
         count: "exact",
@@ -242,19 +244,33 @@ export async function getApprovedProjectCommentsPage(
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .range(from, to);
+      .limit(PUBLIC_COMMENTS_PAGE_SIZE + 1);
+
+    if (cursor) {
+      query = query.or(
+        `created_at.lt.${cursor.createdAt},and(created_at.eq.${cursor.createdAt},id.lt.${cursor.id})`
+      );
+    }
+
+    const { data, count, error } = await query;
 
     if (error) return null;
 
-    const totalComments = count ?? 0;
-    const comments = mapApprovedComments(
-      (data as unknown as ApprovedCommentJoinRow[]) ?? []
-    );
+    const allRows = (data as unknown as ApprovedCommentJoinRow[]) ?? [];
+    const hasMore = allRows.length > PUBLIC_COMMENTS_PAGE_SIZE;
+    const pageRows = hasMore
+      ? allRows.slice(0, PUBLIC_COMMENTS_PAGE_SIZE)
+      : allRows;
+    const comments = mapApprovedComments(pageRows);
+    const totalComments = count ?? comments.length;
+    const last = comments[comments.length - 1];
 
     return {
       comments,
       totalComments,
-      hasMore: from + comments.length < totalComments,
+      hasMore,
+      nextCursor:
+        hasMore && last ? { createdAt: last.created_at, id: last.id } : null,
     };
   } catch {
     return null;
@@ -271,6 +287,7 @@ export const getPublishedProjectBySlug = cache(
     comments: PublicCommentItem[];
     totalComments: number;
     hasMoreComments: boolean;
+    nextCommentsCursor: PublicCommentCursor | null;
   } | null> => {
     try {
       const supabase = await createClient();
@@ -309,7 +326,7 @@ export const getPublishedProjectBySlug = cache(
           .eq("status", "approved")
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
-          .range(0, PUBLIC_COMMENTS_PAGE_SIZE - 1),
+          .limit(PUBLIC_COMMENTS_PAGE_SIZE + 1),
       ]);
 
       const summaryRow = Array.isArray(summaryRows)
@@ -328,10 +345,14 @@ export const getPublishedProjectBySlug = cache(
             hasRealRatings: false,
           };
 
-      const comments = mapApprovedComments(
-        (commentRows as unknown as ApprovedCommentJoinRow[]) ?? []
-      );
+      const allRows = (commentRows as unknown as ApprovedCommentJoinRow[]) ?? [];
+      const hasMoreComments = allRows.length > PUBLIC_COMMENTS_PAGE_SIZE;
+      const pageRows = hasMoreComments
+        ? allRows.slice(0, PUBLIC_COMMENTS_PAGE_SIZE)
+        : allRows;
+      const comments = mapApprovedComments(pageRows);
       const totalComments = totalCommentsCount ?? comments.length;
+      const last = comments[comments.length - 1];
 
       return {
         project: mapped,
@@ -339,7 +360,11 @@ export const getPublishedProjectBySlug = cache(
         ratingSummary,
         comments,
         totalComments,
-        hasMoreComments: comments.length < totalComments,
+        hasMoreComments,
+        nextCommentsCursor:
+          hasMoreComments && last
+            ? { createdAt: last.created_at, id: last.id }
+            : null,
       };
     } catch {
       return null;
