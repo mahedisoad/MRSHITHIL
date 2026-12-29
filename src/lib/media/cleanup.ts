@@ -5,7 +5,7 @@ import type { MediaFileRow } from "@/types/database";
 /**
  * Deletes a media_files record and its Supabase Storage objects ONLY when no
  * project, project image, service, pricing package, testimonial, or site
- * setting references it. Uses the authenticated admin session client (RLS).
+ * setting references it. Runs reference checks in parallel.
  */
 export async function cleanupUnusedMediaFile(
   supabase: SupabaseClient,
@@ -37,44 +37,20 @@ export async function cleanupUnusedMediaFile(
     (u): u is string => Boolean(u)
   );
 
-  // 1. Check project_images references
-  const { count: projectImageRefs } = await supabase
-    .from("project_images")
-    .select("id", { count: "exact", head: true })
-    .eq("media_file_id", media.id);
-  if ((projectImageRefs ?? 0) > 0) return;
+  const checks: Array<PromiseLike<{ count: number | null }>> = [
+    supabase
+      .from("project_images")
+      .select("id", { count: "exact", head: true })
+      .eq("media_file_id", media.id),
+  ];
 
   if (urlsToCheck.length > 0) {
-    const orExpr = urlsToCheck
+    const projOr = urlsToCheck
       .flatMap((u) => [`cover_image_url.eq.${u}`, `cover_thumb_url.eq.${u}`])
       .join(",");
-    const { count: projectCoverRefs } = await supabase
-      .from("projects")
-      .select("id", { count: "exact", head: true })
-      .or(orExpr);
-    if ((projectCoverRefs ?? 0) > 0) return;
-
     const svcOr = urlsToCheck
       .flatMap((u) => [`image_url.eq.${u}`, `thumb_url.eq.${u}`])
       .join(",");
-    const [{ count: serviceRefs }, { count: pricingRefs }] = await Promise.all([
-      supabase
-        .from("services")
-        .select("id", { count: "exact", head: true })
-        .or(svcOr),
-      supabase
-        .from("pricing_packages")
-        .select("id", { count: "exact", head: true })
-        .or(svcOr),
-    ]);
-    if ((serviceRefs ?? 0) > 0 || (pricingRefs ?? 0) > 0) return;
-
-    const { count: testimonialRefs } = await supabase
-      .from("testimonials")
-      .select("id", { count: "exact", head: true })
-      .in("client_image_url", urlsToCheck);
-    if ((testimonialRefs ?? 0) > 0) return;
-
     const settingsOr = urlsToCheck
       .flatMap((u) => [
         `logo_url.eq.${u}`,
@@ -83,12 +59,34 @@ export async function cleanupUnusedMediaFile(
         `hero_image_url.eq.${u}`,
       ])
       .join(",");
-    const { count: settingsRefs } = await supabase
-      .from("site_settings")
-      .select("id", { count: "exact", head: true })
-      .or(settingsOr);
-    if ((settingsRefs ?? 0) > 0) return;
+
+    checks.push(
+      supabase
+        .from("projects")
+        .select("id", { count: "exact", head: true })
+        .or(projOr),
+      supabase
+        .from("services")
+        .select("id", { count: "exact", head: true })
+        .or(svcOr),
+      supabase
+        .from("pricing_packages")
+        .select("id", { count: "exact", head: true })
+        .or(svcOr),
+      supabase
+        .from("testimonials")
+        .select("id", { count: "exact", head: true })
+        .in("client_image_url", urlsToCheck),
+      supabase
+        .from("site_settings")
+        .select("id", { count: "exact", head: true })
+        .or(settingsOr)
+    );
   }
+
+  const results = await Promise.all(checks);
+  const isReferenced = results.some((r) => (r.count ?? 0) > 0);
+  if (isReferenced) return;
 
   const paths = [media.storage_path, media.thumb_path].filter(
     (p): p is string => Boolean(p)

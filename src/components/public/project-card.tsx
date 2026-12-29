@@ -24,6 +24,7 @@ export function ProjectCard({ project }: { project: PublicProjectCard }) {
               src={imageSrc}
               alt={project.title}
               loading="lazy"
+              decoding="async"
               className="interactive-card-media h-full w-full object-cover"
             />
           ) : (

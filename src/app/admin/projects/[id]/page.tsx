@@ -19,11 +19,13 @@ export const metadata: Metadata = {
 
 export default async function EditProjectPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ created?: string }>;
 }) {
   await requireAdmin();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
 
   const [{ project, images }, categories] = await Promise.all([
     getAdminProjectById(id),
@@ -63,7 +65,11 @@ export default async function EditProjectPage({
       </div>
 
       <ProjectGalleryManager projectId={project.id} initialImages={images} />
-      <ProjectForm categories={categories} project={project} />
+      <ProjectForm
+        categories={categories}
+        project={project}
+        justCreated={query.created === "1"}
+      />
     </div>
   );
 }

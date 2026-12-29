@@ -133,7 +133,7 @@ export async function createProjectAction(
   revalidatePath("/admin/projects");
   revalidatePath("/projects");
   revalidatePath("/");
-  redirect(`/admin/projects/${data.id}`);
+  redirect(`/admin/projects/${data.id}?created=1`);
 }
 
 export async function updateProjectAction(
@@ -204,6 +204,13 @@ export async function updateProjectAction(
   }
   revalidatePath("/");
 
+  if (parsed.data.is_featured && parsed.data.status === "draft") {
+    return {
+      success:
+        "প্রজেক্ট সংরক্ষণ ও ফিচার্ড করা হয়েছে, তবে খসড়া অবস্থায় থাকায় প্রকাশ করার পরই হোমপেজে দেখা যাবে।",
+    };
+  }
+
   return { success: "প্রজেক্টের তথ্য সংরক্ষণ করা হয়েছে।" };
 }
 
@@ -251,18 +258,33 @@ export async function toggleProjectFeaturedAction(
   await requireAdmin();
   const supabase = await createClient();
 
-  const { error } = await supabase
+  const { data: project, error } = await supabase
     .from("projects")
     .update({ is_featured: nextFeatured })
-    .eq("id", projectId);
+    .eq("id", projectId)
+    .select("status")
+    .single<Pick<ProjectRow, "status">>();
 
-  if (error) {
+  if (error || !project) {
     return { error: "ফিচার্ড অবস্থা পরিবর্তন করা যায়নি।" };
   }
 
   revalidatePath("/admin/projects");
+  revalidatePath("/projects");
   revalidatePath("/");
-  return { success: "ফিচার্ড অবস্থা হালনাগাদ হয়েছে।" };
+
+  if (nextFeatured && project.status === "draft") {
+    return {
+      success:
+        "প্রজেক্টটি ফিচার্ড করা হয়েছে, তবে খসড়া অবস্থায় থাকায় প্রকাশ করার পর হোমপেজে দেখা যাবে।",
+    };
+  }
+
+  return {
+    success: nextFeatured
+      ? "প্রজেক্টটি হোমপেজে ফিচার্ড করা হয়েছে।"
+      : "প্রজেক্টটি ফিচার্ড তালিকা থেকে সরানো হয়েছে।",
+  };
 }
 
 export async function deleteProjectAction(
@@ -292,17 +314,19 @@ export async function deleteProjectAction(
     return { error: "প্রজেক্ট মুছে ফেলা যায়নি।" };
   }
 
-  // Safely clean up any orphaned storage files no longer referenced anywhere.
-  for (const img of images ?? []) {
-    await cleanupUnusedMediaFile(
-      supabase,
-      img.media_file_id as string | null,
-      img.image_url as string | null
-    );
-  }
-  if (project?.cover_image_url) {
-    await cleanupUnusedMediaFile(supabase, null, project.cover_image_url);
-  }
+  // Safely clean up any orphaned storage files in parallel.
+  await Promise.all([
+    ...(images ?? []).map((img) =>
+      cleanupUnusedMediaFile(
+        supabase,
+        img.media_file_id as string | null,
+        img.image_url as string | null
+      )
+    ),
+    project?.cover_image_url
+      ? cleanupUnusedMediaFile(supabase, null, project.cover_image_url)
+      : Promise.resolve(),
+  ]);
 
   revalidatePath("/admin/projects");
   revalidatePath("/projects");

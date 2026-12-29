@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_THEME_COLORS } from "@/lib/format";
 import type {
@@ -16,6 +17,10 @@ export interface PublicProjectCard extends ProjectRow {
   category_name: string | null;
   category_slug: string | null;
   total_views: number;
+}
+
+interface ProjectWithCategoryJoin extends ProjectRow {
+  project_categories: { name: string; slug: string } | null;
 }
 
 const DEFAULT_SECTIONS: HomepageSectionConfig[] = [
@@ -65,8 +70,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
 
 /**
  * Fetches singleton site_settings using the publishable key (RLS-safe).
+ * React cache() deduplicates calls across generateMetadata, layout, and page
+ * within a single request while keeping pages dynamic across requests.
  */
-export async function getSiteSettings(): Promise<SiteSettingsRow> {
+export const getSiteSettings = cache(async (): Promise<SiteSettingsRow> => {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -93,234 +100,207 @@ export async function getSiteSettings(): Promise<SiteSettingsRow> {
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }
-}
+});
 
-export async function getVisibleProfessionalTitles(): Promise<
-  ProfessionalTitleRow[]
-> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("professional_titles")
-      .select("*")
-      .eq("is_visible", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    if (error || !data) return [];
-    return data as ProfessionalTitleRow[];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Returns published projects enriched with category info and computed view count
- * strictly from projects.initial_view_count + projects.actual_view_count.
- * Never queries project_views as anon.
- */
-async function mapProjectsWithCategories(
-  rows: ProjectRow[]
-): Promise<PublicProjectCard[]> {
-  if (rows.length === 0) return [];
-
-  const categoryIds = Array.from(
-    new Set(rows.map((r) => r.category_id).filter(Boolean))
-  ) as string[];
-
-  const categoryMap = new Map<string, { name: string; slug: string }>();
-
-  if (categoryIds.length > 0) {
+export const getVisibleProfessionalTitles = cache(
+  async (): Promise<ProfessionalTitleRow[]> => {
     try {
       const supabase = await createClient();
-      const { data: categories } = await supabase
-        .from("project_categories")
-        .select("id, name, slug")
-        .in("id", categoryIds);
+      const { data, error } = await supabase
+        .from("professional_titles")
+        .select("*")
+        .eq("is_visible", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
 
-      if (categories) {
-        for (const cat of categories) {
-          categoryMap.set(cat.id as string, {
-            name: cat.name as string,
-            slug: cat.slug as string,
-          });
-        }
-      }
+      if (error || !data) return [];
+      return data as ProfessionalTitleRow[];
     } catch {
-      // Leave category labels null if unavailable
+      return [];
     }
   }
+);
 
-  return rows.map((row) => {
-    const cat = row.category_id ? categoryMap.get(row.category_id) : undefined;
-    return {
-      ...row,
-      category_name: cat?.name ?? null,
-      category_slug: cat?.slug ?? null,
-      total_views:
-        (Number(row.initial_view_count) || 0) +
-        (Number(row.actual_view_count) || 0),
-    };
-  });
+function mapJoinedProjects(
+  rows: ProjectWithCategoryJoin[]
+): PublicProjectCard[] {
+  return rows.map(({ project_categories, ...row }) => ({
+    ...row,
+    category_name: project_categories?.name ?? null,
+    category_slug: project_categories?.slug ?? null,
+    total_views:
+      (Number(row.initial_view_count) || 0) +
+      (Number(row.actual_view_count) || 0),
+  }));
 }
 
-export async function getFeaturedProjects(
-  limit = 6
-): Promise<PublicProjectCard[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("status", "published")
-      .eq("is_featured", true)
-      .order("sort_order", { ascending: true })
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false })
-      .limit(limit);
+export const getFeaturedProjects = cache(
+  async (limit = 6): Promise<PublicProjectCard[]> => {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*, project_categories(name, slug)")
+        .eq("status", "published")
+        .eq("is_featured", true)
+        .order("sort_order", { ascending: true })
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .limit(limit);
 
-    if (error || !data) return [];
-    return mapProjectsWithCategories(data as ProjectRow[]);
-  } catch {
-    return [];
-  }
-}
-
-export async function getPublishedProjects(): Promise<PublicProjectCard[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("status", "published")
-      .order("sort_order", { ascending: true })
-      .order("published_at", { ascending: false, nullsFirst: false })
-      .order("created_at", { ascending: false });
-
-    if (error || !data) return [];
-    return mapProjectsWithCategories(data as ProjectRow[]);
-  } catch {
-    return [];
-  }
-}
-
-export async function getPublishedProjectBySlug(slug: string): Promise<{
-  project: PublicProjectCard;
-  images: ProjectImageRow[];
-} | null> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .eq("status", "published")
-      .maybeSingle<ProjectRow>();
-
-    if (error || !data) return null;
-
-    const [mapped] = await mapProjectsWithCategories([data]);
-    const { data: images } = await supabase
-      .from("project_images")
-      .select("*")
-      .eq("project_id", data.id)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    return {
-      project: mapped,
-      images: (images as ProjectImageRow[]) ?? [],
-    };
-  } catch {
-    return null;
-  }
-}
-
-export async function getProjectCategories(): Promise<ProjectCategoryRow[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("project_categories")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("name", { ascending: true });
-
-    if (error || !data) return [];
-    return data as ProjectCategoryRow[];
-  } catch {
-    return [];
-  }
-}
-
-export async function getActiveServices(limit?: number): Promise<ServiceRow[]> {
-  try {
-    const supabase = await createClient();
-    let query = supabase
-      .from("services")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
-
-    if (typeof limit === "number") {
-      query = query.limit(limit);
+      if (error || !data) return [];
+      return mapJoinedProjects(data as ProjectWithCategoryJoin[]);
+    } catch {
+      return [];
     }
-
-    const { data, error } = await query;
-    if (error || !data) return [];
-    return data as ServiceRow[];
-  } catch {
-    return [];
   }
-}
+);
 
-export async function getActivePricingPackages(
-  limit?: number
-): Promise<PricingPackageRow[]> {
-  try {
-    const supabase = await createClient();
-    let query = supabase
-      .from("pricing_packages")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
+export const getPublishedProjects = cache(
+  async (): Promise<PublicProjectCard[]> => {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*, project_categories(name, slug)")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true })
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("created_at", { ascending: false });
 
-    if (typeof limit === "number") {
-      query = query.limit(limit);
+      if (error || !data) return [];
+      return mapJoinedProjects(data as ProjectWithCategoryJoin[]);
+    } catch {
+      return [];
     }
-
-    const { data, error } = await query;
-    if (error || !data) return [];
-    return (data as PricingPackageRow[]).map((pkg) => ({
-      ...pkg,
-      features: Array.isArray(pkg.features) ? pkg.features : [],
-    }));
-  } catch {
-    return [];
   }
-}
+);
 
-export async function getPublishedTestimonials(
-  limit?: number
-): Promise<TestimonialRow[]> {
-  try {
-    const supabase = await createClient();
-    let query = supabase
-      .from("testimonials")
-      .select("*")
-      .eq("is_published", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false });
+export const getPublishedProjectBySlug = cache(
+  async (
+    slug: string
+  ): Promise<{
+    project: PublicProjectCard;
+    images: ProjectImageRow[];
+  } | null> => {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*, project_categories(name, slug)")
+        .eq("slug", slug)
+        .eq("status", "published")
+        .maybeSingle<ProjectWithCategoryJoin>();
 
-    if (typeof limit === "number") {
-      query = query.limit(limit);
+      if (error || !data) return null;
+
+      const [mapped] = mapJoinedProjects([data]);
+      const { data: images } = await supabase
+        .from("project_images")
+        .select("*")
+        .eq("project_id", data.id)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      return {
+        project: mapped,
+        images: (images as ProjectImageRow[]) ?? [],
+      };
+    } catch {
+      return null;
     }
-
-    const { data, error } = await query;
-    if (error || !data) return [];
-    return data as TestimonialRow[];
-  } catch {
-    return [];
   }
-}
+);
+
+export const getProjectCategories = cache(
+  async (): Promise<ProjectCategoryRow[]> => {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("project_categories")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+
+      if (error || !data) return [];
+      return data as ProjectCategoryRow[];
+    } catch {
+      return [];
+    }
+  }
+);
+
+export const getActiveServices = cache(
+  async (limit?: number): Promise<ServiceRow[]> => {
+    try {
+      const supabase = await createClient();
+      let query = supabase
+        .from("services")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (typeof limit === "number") {
+        query = query.limit(limit);
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return [];
+      return data as ServiceRow[];
+    } catch {
+      return [];
+    }
+  }
+);
+
+export const getActivePricingPackages = cache(
+  async (limit?: number): Promise<PricingPackageRow[]> => {
+    try {
+      const supabase = await createClient();
+      let query = supabase
+        .from("pricing_packages")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true });
+
+      if (typeof limit === "number") {
+        query = query.limit(limit);
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return [];
+      return (data as PricingPackageRow[]).map((pkg) => ({
+        ...pkg,
+        features: Array.isArray(pkg.features) ? pkg.features : [],
+      }));
+    } catch {
+      return [];
+    }
+  }
+);
+
+export const getPublishedTestimonials = cache(
+  async (limit?: number): Promise<TestimonialRow[]> => {
+    try {
+      const supabase = await createClient();
+      let query = supabase
+        .from("testimonials")
+        .select("*")
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false });
+
+      if (typeof limit === "number") {
+        query = query.limit(limit);
+      }
+
+      const { data, error } = await query;
+      if (error || !data) return [];
+      return data as TestimonialRow[];
+    } catch {
+      return [];
+    }
+  }
+);

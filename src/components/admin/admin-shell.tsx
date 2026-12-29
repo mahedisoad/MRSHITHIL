@@ -23,6 +23,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { signOutAction } from "@/app/admin/actions";
+import { ToastProvider } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 interface AdminNavItem {
@@ -166,7 +167,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-canvas">
+    <ToastProvider>
+      <div className="flex min-h-screen bg-canvas">
       {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 border-r border-graphite bg-graphite lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
@@ -215,5 +217,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
+    </ToastProvider>
   );
 }

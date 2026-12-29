@@ -23,28 +23,26 @@ export interface AdminProjectListItem extends ProjectRow {
   category_name: string | null;
 }
 
+interface AdminProjectJoinRow extends ProjectRow {
+  project_categories: { name: string } | null;
+}
+
 export async function getAdminProjects(): Promise<AdminProjectListItem[]> {
   await requireAdmin();
   const supabase = await createClient();
 
-  const [{ data: projects }, { data: categories }] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("*")
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: false }),
-    supabase.from("project_categories").select("id, name"),
-  ]);
+  const { data } = await supabase
+    .from("projects")
+    .select("*, project_categories(name)")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
 
-  const catMap = new Map<string, string>();
-  for (const cat of categories ?? []) {
-    catMap.set(cat.id as string, cat.name as string);
-  }
-
-  return ((projects as ProjectRow[]) ?? []).map((p) => ({
-    ...p,
-    category_name: p.category_id ? catMap.get(p.category_id) ?? null : null,
-  }));
+  return ((data as AdminProjectJoinRow[]) ?? []).map(
+    ({ project_categories, ...p }) => ({
+      ...p,
+      category_name: project_categories?.name ?? null,
+    })
+  );
 }
 
 export async function getAdminProjectById(id: string): Promise<{

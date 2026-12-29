@@ -141,6 +141,7 @@ export default async function ProjectDetailsPage({
             <img
               src={project.cover_image_url}
               alt={project.title}
+              decoding="async"
               className="max-h-[36rem] w-full object-cover"
             />
           </div>

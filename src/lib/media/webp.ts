@@ -8,10 +8,11 @@ export interface CompressedWebpPair {
   fileName: string;
 }
 
-const MAX_MAIN_WIDTH = 2000;
-const MAX_THUMB_WIDTH = 600;
-const MAIN_QUALITY = 0.86;
-const THUMB_QUALITY = 0.8;
+const MAX_INPUT_BYTES = 20 * 1024 * 1024; // 20 MB raw input guard
+const MAX_MAIN_DIM = 2000;
+const MAX_THUMB_DIM = 600;
+const MAIN_QUALITY = 0.84;
+const THUMB_QUALITY = 0.78;
 
 function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -60,8 +61,8 @@ function renderWebpBlob(
 }
 
 /**
- * Compresses a browser-selected image to WebP (max 2000px wide) and creates
- * a WebP thumbnail (max 600px wide).
+ * Compresses a browser-selected image to WebP (max 2000px on longest side)
+ * and creates a WebP thumbnail (max 600px on longest side).
  */
 export async function compressImageToWebpPair(
   file: File
@@ -69,6 +70,10 @@ export async function compressImageToWebpPair(
   const allowedInput = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedInput.includes(file.type)) {
     throw new Error("শুধুমাত্র JPEG, PNG অথবা WebP ছবি আপলোড করা যাবে।");
+  }
+
+  if (file.size > MAX_INPUT_BYTES) {
+    throw new Error("মূল ছবির আকার ২০ মেগাবাইটের কম হতে হবে।");
   }
 
   const img = await loadImage(file);
@@ -79,12 +84,13 @@ export async function compressImageToWebpPair(
     throw new Error("ছবির মাপ সঠিক নয়।");
   }
 
-  const mainScale = srcWidth > MAX_MAIN_WIDTH ? MAX_MAIN_WIDTH / srcWidth : 1;
+  const longestSide = Math.max(srcWidth, srcHeight);
+  const mainScale = longestSide > MAX_MAIN_DIM ? MAX_MAIN_DIM / longestSide : 1;
   const mainWidth = Math.max(1, Math.round(srcWidth * mainScale));
   const mainHeight = Math.max(1, Math.round(srcHeight * mainScale));
 
   const thumbScale =
-    srcWidth > MAX_THUMB_WIDTH ? MAX_THUMB_WIDTH / srcWidth : 1;
+    longestSide > MAX_THUMB_DIM ? MAX_THUMB_DIM / longestSide : 1;
   const thumbWidth = Math.max(1, Math.round(srcWidth * thumbScale));
   const thumbHeight = Math.max(1, Math.round(srcHeight * thumbScale));
 
@@ -93,7 +99,10 @@ export async function compressImageToWebpPair(
     renderWebpBlob(img, thumbWidth, thumbHeight, THUMB_QUALITY),
   ]);
 
-  const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "image";
+  const baseName =
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "-") || "image";
 
   return {
     mainBlob,

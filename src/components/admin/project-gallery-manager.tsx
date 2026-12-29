@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -22,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
 import type { ProjectImageRow } from "@/types/database";
 
 export function ProjectGalleryManager({
@@ -31,10 +33,10 @@ export function ProjectGalleryManager({
   projectId: string;
   initialImages: ProjectImageRow[];
 }) {
+  const router = useRouter();
+  const toast = useToast();
   const [images, setImages] = useState<ProjectImageRow[]>(initialImages);
   const [uploading, setUploading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleFilesSelected = async (
@@ -46,8 +48,6 @@ export function ProjectGalleryManager({
     const files = Array.from(fileList);
     event.target.value = "";
     setUploading(true);
-    setErrorMessage(null);
-    setStatusMessage(null);
 
     const added: ProjectImageRow[] = [];
 
@@ -84,7 +84,7 @@ export function ProjectGalleryManager({
 
         added.push(attached.image);
       } catch (err) {
-        setErrorMessage(
+        toast.error(
           err instanceof Error ? err.message : "ছবি আপলোডে সমস্যা হয়েছে।"
         );
       }
@@ -92,24 +92,25 @@ export function ProjectGalleryManager({
 
     if (added.length > 0) {
       setImages((prev) => [...prev, ...added]);
-      setStatusMessage(`${added.length}টি ছবি WebP ফরম্যাটে আপলোড হয়েছে।`);
+      toast.success(`${added.length}টি ছবি WebP ফরম্যাটে আপলোড হয়েছে।`);
+      router.refresh();
     }
 
     setUploading(false);
   };
 
   const handleSetCover = (imageId: string) => {
-    setErrorMessage(null);
     startTransition(async () => {
       const res = await setProjectCoverImageAction(projectId, imageId);
       if (res.error) {
-        setErrorMessage(res.error);
+        toast.error(res.error);
         return;
       }
       setImages((prev) =>
         prev.map((img) => ({ ...img, is_cover: img.id === imageId }))
       );
-      setStatusMessage(res.success ?? null);
+      if (res.success) toast.success(res.success);
+      router.refresh();
     });
   };
 
@@ -127,16 +128,16 @@ export function ProjectGalleryManager({
         projectId,
         next.map((i) => i.id)
       );
-      if (res.error) setErrorMessage(res.error);
-      else setStatusMessage(res.success ?? null);
+      if (res.error) toast.error(res.error);
+      else if (res.success) toast.success(res.success);
     });
   };
 
   const handleAltSave = (imageId: string, altText: string) => {
     startTransition(async () => {
       const res = await updateProjectImageAltAction(projectId, imageId, altText);
-      if (res.error) setErrorMessage(res.error);
-      else setStatusMessage(res.success ?? null);
+      if (res.error) toast.error(res.error);
+      else if (res.success) toast.success(res.success);
     });
   };
 
@@ -146,11 +147,10 @@ export function ProjectGalleryManager({
     );
     if (!confirmed) return;
 
-    setErrorMessage(null);
     startTransition(async () => {
       const res = await deleteProjectImageAction(projectId, image.id);
       if (res.error) {
-        setErrorMessage(res.error);
+        toast.error(res.error);
         return;
       }
       setImages((prev) => {
@@ -160,7 +160,8 @@ export function ProjectGalleryManager({
         }
         return remaining;
       });
-      setStatusMessage(res.success ?? null);
+      if (res.success) toast.success(res.success);
+      router.refresh();
     });
   };
 
@@ -177,7 +178,13 @@ export function ProjectGalleryManager({
           </p>
         </div>
 
-        <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-yale-blue px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-stormy-teal">
+        <label
+          className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-yale-blue px-4 py-2.5 text-sm font-medium text-white transition-colors ${
+            uploading
+              ? "cursor-not-allowed opacity-60"
+              : "cursor-pointer hover:bg-stormy-teal"
+          }`}
+        >
           {uploading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -200,21 +207,6 @@ export function ProjectGalleryManager({
         </label>
       </div>
 
-      {errorMessage ? (
-        <p
-          role="alert"
-          className="mt-4 rounded-[var(--radius-sm)] border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger"
-        >
-          {errorMessage}
-        </p>
-      ) : null}
-
-      {statusMessage ? (
-        <p className="mt-4 rounded-[var(--radius-sm)] border border-stormy-teal/30 bg-accent-soft px-4 py-2.5 text-sm text-yale-blue">
-          {statusMessage}
-        </p>
-      ) : null}
-
       {images.length === 0 ? (
         <div className="mt-6 rounded-[var(--radius-md)] border border-dashed border-dust-grey bg-surface-muted p-10 text-center text-sm text-ink-muted">
           এখনো কোনো ছবি আপলোড করা হয়নি।
@@ -236,7 +228,7 @@ export function ProjectGalleryManager({
                 {img.is_cover ? (
                   <Badge
                     variant="warning"
-                    className="absolute top-2.5 left-2.5 bg-yale-blue text-white border-yale-blue"
+                    className="absolute top-2.5 left-2.5 border-yale-blue bg-yale-blue text-white"
                   >
                     <Star className="mr-1 h-3 w-3 fill-current" aria-hidden="true" />
                     কভার ছবি
@@ -247,6 +239,7 @@ export function ProjectGalleryManager({
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <Input
                   defaultValue={img.alt_text}
+                  disabled={isPending}
                   placeholder="ছবির বিবরণ (Alt Text)"
                   onBlur={(e) => {
                     if (e.target.value !== img.alt_text) {
