@@ -21,22 +21,28 @@ export interface AdminDashboardStats {
   unreadMessages: number;
 }
 
+const PAGE_SIZE = 500;
+
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   await requireAdmin();
   const supabase = await createClient();
 
   const [
-    projectsRes,
+    totalProjectsRes,
+    publishedProjectsRes,
     totalCommentsRes,
     pendingCommentsRes,
-    approvedRatingsRes,
-    servicesRes,
-    packagesRes,
+    totalServicesRes,
+    activeServicesRes,
+    totalPackagesRes,
+    activePackagesRes,
     unreadMessagesRes,
   ] = await Promise.all([
+    supabase.from("projects").select("id", { count: "exact", head: true }),
     supabase
       .from("projects")
-      .select("status, initial_view_count, actual_view_count, initial_rating"),
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
     supabase
       .from("project_comments")
       .select("id", { count: "exact", head: true }),
@@ -44,76 +50,99 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       .from("project_comments")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
+    supabase.from("services").select("id", { count: "exact", head: true }),
     supabase
-      .from("project_ratings")
-      .select("rating")
-      .eq("status", "approved"),
-    supabase.from("services").select("is_active"),
-    supabase.from("pricing_packages").select("is_active"),
+      .from("services")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true),
+    supabase
+      .from("pricing_packages")
+      .select("id", { count: "exact", head: true }),
+    supabase
+      .from("pricing_packages")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true),
     supabase
       .from("contact_messages")
       .select("id", { count: "exact", head: true })
       .eq("status", "unread"),
   ]);
 
-  const firstError =
-    projectsRes.error ??
+  const countError =
+    totalProjectsRes.error ??
+    publishedProjectsRes.error ??
     totalCommentsRes.error ??
     pendingCommentsRes.error ??
-    approvedRatingsRes.error ??
-    servicesRes.error ??
-    packagesRes.error ??
+    totalServicesRes.error ??
+    activeServicesRes.error ??
+    totalPackagesRes.error ??
+    activePackagesRes.error ??
     unreadMessagesRes.error;
 
-  if (firstError) {
-    throw new Error(`Failed to load dashboard metrics: ${firstError.message}`);
+  if (countError) {
+    throw new Error(`Failed to load dashboard metrics: ${countError.message}`);
   }
 
-  const projects = projectsRes.data ?? [];
-  const totalProjects = projects.length;
-  const publishedProjects = projects.filter(
-    (p) => p.status === "published"
-  ).length;
-  const draftProjects = totalProjects - publishedProjects;
-  const initialViewsTotal = projects.reduce(
-    (sum, p) => sum + Number(p.initial_view_count ?? 0),
-    0
-  );
-  const realViewsTotal = projects.reduce(
-    (sum, p) => sum + Number(p.actual_view_count ?? 0),
-    0
-  );
-  const initialBaselineRating =
-    projects.length > 0
-      ? Number(
-          (
-            projects.reduce(
-              (sum, p) => sum + Number(p.initial_rating ?? 4.75),
-              0
-            ) / projects.length
-          ).toFixed(2)
-        )
-      : 4.75;
+  // Paginate all projects in stable id order to compute exact view/baseline sums.
+  let initialViewsTotal = 0;
+  let realViewsTotal = 0;
+  let baselineRatingSum = 0;
+  let projectRowCount = 0;
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("initial_view_count, actual_view_count, initial_rating")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(`Failed to aggregate project metrics: ${error.message}`);
+    }
+    const batch = data ?? [];
+    for (const p of batch) {
+      initialViewsTotal += Number(p.initial_view_count ?? 0);
+      realViewsTotal += Number(p.actual_view_count ?? 0);
+      baselineRatingSum += Number(p.initial_rating ?? 4.75);
+      projectRowCount += 1;
+    }
+    if (batch.length < PAGE_SIZE) break;
+  }
 
-  const approvedRatings = approvedRatingsRes.data ?? [];
-  const approvedRatingsCount = approvedRatings.length;
+  // Paginate all approved ratings in stable id order to compute exact average.
+  let approvedRatingsCount = 0;
+  let approvedRatingsSum = 0;
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from("project_ratings")
+      .select("rating")
+      .eq("status", "approved")
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) {
+      throw new Error(`Failed to aggregate rating metrics: ${error.message}`);
+    }
+    const batch = data ?? [];
+    for (const r of batch) {
+      approvedRatingsSum += Number(r.rating ?? 0);
+      approvedRatingsCount += 1;
+    }
+    if (batch.length < PAGE_SIZE) break;
+  }
+
+  const totalProjects = totalProjectsRes.count ?? 0;
+  const publishedProjects = publishedProjectsRes.count ?? 0;
+  const initialBaselineRating =
+    projectRowCount > 0
+      ? Number((baselineRatingSum / projectRowCount).toFixed(2))
+      : 4.75;
   const realAvgRating =
     approvedRatingsCount > 0
-      ? Number(
-          (
-            approvedRatings.reduce((sum, r) => sum + Number(r.rating ?? 0), 0) /
-            approvedRatingsCount
-          ).toFixed(2)
-        )
+      ? Number((approvedRatingsSum / approvedRatingsCount).toFixed(2))
       : null;
-
-  const services = servicesRes.data ?? [];
-  const packages = packagesRes.data ?? [];
 
   return {
     totalProjects,
     publishedProjects,
-    draftProjects,
+    draftProjects: Math.max(0, totalProjects - publishedProjects),
     initialViewsTotal,
     realViewsTotal,
     totalViewsDisplayed: initialViewsTotal + realViewsTotal,
@@ -122,10 +151,10 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     approvedRatingsCount,
     realAvgRating,
     initialBaselineRating,
-    totalServices: services.length,
-    activeServices: services.filter((s) => s.is_active).length,
-    totalPackages: packages.length,
-    activePackages: packages.filter((p) => p.is_active).length,
+    totalServices: totalServicesRes.count ?? 0,
+    activeServices: activeServicesRes.count ?? 0,
+    totalPackages: totalPackagesRes.count ?? 0,
+    activePackages: activePackagesRes.count ?? 0,
     unreadMessages: unreadMessagesRes.count ?? 0,
   };
 }

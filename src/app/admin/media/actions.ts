@@ -97,6 +97,22 @@ export async function deleteMediaFileAction(
     return { error: t.media.messages.deleteInUse };
   }
 
+  // Delete the DB row first so a failed database delete can never leave an
+  // active media_files row pointing at already-removed storage objects.
+  const { data: deletedRow, error: deleteError } = await supabase
+    .from("media_files")
+    .delete()
+    .eq("id", media.id)
+    .select("id")
+    .maybeSingle();
+
+  if (deleteError) {
+    return { error: t.media.messages.deleteError };
+  }
+  if (!deletedRow) {
+    return { error: t.media.messages.notFound };
+  }
+
   const paths = [media.storage_path, media.thumb_path].filter(
     (p): p is string => Boolean(p)
   );
@@ -105,17 +121,9 @@ export async function deleteMediaFileAction(
       .from("media")
       .remove(paths);
     if (removeError) {
+      revalidatePath("/admin/media");
       return { error: t.media.messages.deleteError };
     }
-  }
-
-  const { error: deleteError } = await supabase
-    .from("media_files")
-    .delete()
-    .eq("id", media.id);
-
-  if (deleteError) {
-    return { error: t.media.messages.deleteError };
   }
 
   revalidatePath("/admin/media");

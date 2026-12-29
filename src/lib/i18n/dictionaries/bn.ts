@@ -645,6 +645,12 @@ export const adminBn = {
       contrastWarningTitle: "কম কন্ট্রাস্ট সতর্কতা",
       contrastWarningItem: (pair: string, ratio: string) =>
         `${pair}: কন্ট্রাস্ট অনুপাত ${ratio}:1 (ন্যূনতম 4.5:1 সুপারিশকৃত)।`,
+      pairs: {
+        primaryWhite: "প্রাইমারি / সাদা",
+        accentWhite: "অ্যাকসেন্ট / সাদা",
+        darkWhite: "ডার্ক / সাদা",
+        darkMuted: "ডার্ক / মিউটেড",
+      },
     },
     validation: {
       httpsOnly: "লিংক অবশ্যই https:// দিয়ে শুরু হতে হবে।",

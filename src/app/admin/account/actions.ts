@@ -1,5 +1,6 @@
 "use server";
 
+import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -49,17 +50,40 @@ export async function changePasswordAction(payload: {
     };
   }
 
-  const supabase = await createClient();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!supabaseUrl || !supabasePublishableKey) {
+    return { error: t.account.validation.genericError };
+  }
 
-  const { error: verifyError } = await supabase.auth.signInWithPassword({
+  // Verify the current password on an isolated non-persistent client so an
+  // MFA-enabled admin's AAL2 cookie session is never overwritten with AAL1.
+  const verifyClient = createAnonClient(supabaseUrl, supabasePublishableKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+
+  const { error: verifyError } = await verifyClient.auth.signInWithPassword({
     email,
     password: parsed.data.currentPassword,
   });
 
   if (verifyError) {
-    return { error: t.account.validation.wrongCurrent };
+    const isInvalidCreds =
+      verifyError.code === "invalid_credentials" ||
+      (verifyError.status === 400 &&
+        /invalid login credentials/i.test(verifyError.message));
+    return {
+      error: isInvalidCreds
+        ? t.account.validation.wrongCurrent
+        : t.account.validation.genericError,
+    };
   }
 
+  const supabase = await createClient();
   const { error: updateError } = await supabase.auth.updateUser({
     password: parsed.data.newPassword,
   });

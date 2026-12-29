@@ -90,12 +90,14 @@ export async function updateTitleAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("professional_titles")
     .update(parsed.data)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) return { error: t.titles.messages.updateError };
+  if (error || !updated) return { error: t.titles.messages.updateError };
 
   revalidateTitles();
   return { success: t.titles.messages.updated };
@@ -112,12 +114,14 @@ export async function toggleTitleVisibilityAction(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("professional_titles")
     .update({ is_visible: nextVisible })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
-  if (error) return { error: t.titles.messages.statusError };
+  if (error || !updated) return { error: t.titles.messages.statusError };
 
   revalidateTitles();
   return {

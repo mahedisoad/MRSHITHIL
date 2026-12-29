@@ -39,6 +39,8 @@ export function TitlesManager({
 
   const [titles, setTitles] = useState<ProfessionalTitleRow[]>(initialTitles);
   const [editing, setEditing] = useState<ProfessionalTitleRow | null>(null);
+  const latestInitialTitlesRef = useRef(initialTitles);
+  const initialVersionRef = useRef(0);
   const editSessionRef = useRef(0);
   const [editSession, setEditSession] = useState(0);
   const [formResetNonce, setFormResetNonce] = useState(0);
@@ -46,6 +48,8 @@ export function TitlesManager({
   const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
+    latestInitialTitlesRef.current = initialTitles;
+    initialVersionRef.current += 1;
     setTitles(initialTitles);
     setEditing((current) => {
       if (!current) return null;
@@ -110,16 +114,25 @@ export function TitlesManager({
     if (target < 0 || target >= titles.length || isReordering) return;
 
     const previous = titles;
+    const initiatedVersion = initialVersionRef.current;
     const next = [...titles];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
     setTitles(next);
     setIsReordering(true);
 
+    const restoreAfterReorderFailure = () => {
+      if (initialVersionRef.current !== initiatedVersion) {
+        setTitles(latestInitialTitlesRef.current);
+      } else {
+        setTitles(previous);
+      }
+    };
+
     try {
       const res = await reorderTitlesAction(next.map((item) => item.id));
       if (res.error) {
-        setTitles(previous);
+        restoreAfterReorderFailure();
         toast.error(res.error);
       } else if (res.success) {
         setEditing((current) => {
@@ -131,7 +144,7 @@ export function TitlesManager({
         toast.success(res.success);
       }
     } catch {
-      setTitles(previous);
+      restoreAfterReorderFailure();
       toast.error(t.titles.messages.reorderError);
     } finally {
       setIsReordering(false);
@@ -166,6 +179,7 @@ export function TitlesManager({
         editing={editing}
         sessionToken={editSession}
         defaultSortOrder={titles.length}
+        externalBusy={isReordering || busyIds.length > 0}
         onSaved={handleSaved}
         onCancel={cancelEdit}
       />
@@ -272,12 +286,14 @@ function TitleForm({
   editing,
   sessionToken,
   defaultSortOrder,
+  externalBusy,
   onSaved,
   onCancel,
 }: {
   editing: ProfessionalTitleRow | null;
   sessionToken: number;
   defaultSortOrder: number;
+  externalBusy: boolean;
   onSaved: (sessionToken: number) => void;
   onCancel: () => void;
 }) {
@@ -302,6 +318,7 @@ function TitleForm({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (externalBusy) return;
     const formData = new FormData(event.currentTarget);
     const targetId = editing?.id ?? null;
     const initiatedSession = sessionToken;
@@ -406,7 +423,7 @@ function TitleForm({
           </label>
         </div>
 
-        <Button type="submit" variant="primary" size="md" disabled={isSaving}>
+        <Button type="submit" variant="primary" size="md" disabled={isSaving || externalBusy}>
           {isSaving ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

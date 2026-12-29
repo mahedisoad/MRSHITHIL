@@ -646,6 +646,12 @@ export const adminEn: AdminDictionary = {
       contrastWarningTitle: "Low Contrast Warning",
       contrastWarningItem: (pair: string, ratio: string) =>
         `${pair}: contrast ratio ${ratio}:1 (minimum 4.5:1 recommended).`,
+      pairs: {
+        primaryWhite: "Primary / White",
+        accentWhite: "Accent / White",
+        darkWhite: "Dark / White",
+        darkMuted: "Dark / Muted",
+      },
     },
     validation: {
       httpsOnly: "URL must start with https://.",

@@ -162,29 +162,44 @@ export function SettingsForm({ settings }: { settings: SiteSettingsRow }) {
   );
   const [savingTheme, setSavingTheme] = useState(false);
 
+  const hasInvalidColor = (["primary", "accent", "dark", "muted"] as const).some(
+    (k) => !HEX_RE.test(themeColors[k])
+  );
   const contrastWarnings: string[] = [];
   const primaryWhite = contrastRatio(themeColors.primary);
   if (primaryWhite !== null && primaryWhite < 4.5) {
     contrastWarnings.push(
-      t.settings.theme.contrastWarningItem("Primary / White", primaryWhite.toFixed(2))
+      t.settings.theme.contrastWarningItem(
+        t.settings.theme.pairs.primaryWhite,
+        primaryWhite.toFixed(2)
+      )
     );
   }
   const accentWhite = contrastRatio(themeColors.accent);
   if (accentWhite !== null && accentWhite < 4.5) {
     contrastWarnings.push(
-      t.settings.theme.contrastWarningItem("Accent / White", accentWhite.toFixed(2))
+      t.settings.theme.contrastWarningItem(
+        t.settings.theme.pairs.accentWhite,
+        accentWhite.toFixed(2)
+      )
     );
   }
   const darkWhite = contrastRatio(themeColors.dark);
   if (darkWhite !== null && darkWhite < 4.5) {
     contrastWarnings.push(
-      t.settings.theme.contrastWarningItem("Dark / White", darkWhite.toFixed(2))
+      t.settings.theme.contrastWarningItem(
+        t.settings.theme.pairs.darkWhite,
+        darkWhite.toFixed(2)
+      )
     );
   }
   const darkMuted = contrastRatio(themeColors.dark, themeColors.muted);
   if (darkMuted !== null && darkMuted < 4.5) {
     contrastWarnings.push(
-      t.settings.theme.contrastWarningItem("Dark / Muted", darkMuted.toFixed(2))
+      t.settings.theme.contrastWarningItem(
+        t.settings.theme.pairs.darkMuted,
+        darkMuted.toFixed(2)
+      )
     );
   }
 
@@ -850,7 +865,14 @@ export function SettingsForm({ settings }: { settings: SiteSettingsRow }) {
             ))}
           </div>
 
-          {contrastWarnings.length > 0 ? (
+          {hasInvalidColor ? (
+            <div className="rounded-[var(--radius-sm)] border border-danger/40 bg-danger/5 p-3 text-xs text-danger">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t.settings.validation.invalidHex}
+              </p>
+            </div>
+          ) : contrastWarnings.length > 0 ? (
             <div className="rounded-[var(--radius-sm)] border border-danger/40 bg-danger/5 p-3 text-xs text-danger">
               <p className="flex items-center gap-1.5 font-semibold">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
