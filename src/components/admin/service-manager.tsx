@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -8,6 +8,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  Save,
   Sparkles,
   Trash2,
   X,
@@ -18,7 +19,6 @@ import {
   reorderServicesAction,
   toggleServiceActiveAction,
   updateServiceAction,
-  type ServiceActionState,
 } from "@/app/admin/services/actions";
 import { useAdminI18n } from "@/components/admin/admin-i18n-provider";
 import { SingleImagePicker } from "@/components/admin/single-image-picker";
@@ -32,8 +32,6 @@ import { toEnglishSlug } from "@/lib/utils/slug";
 import { formatBdt } from "@/lib/format";
 import type { ProjectCategoryRow, ServiceRow } from "@/types/database";
 
-const initialState: ServiceActionState = {};
-
 export function ServiceManager({
   initialServices,
   categories,
@@ -44,14 +42,10 @@ export function ServiceManager({
   const { t } = useAdminI18n();
   const router = useRouter();
   const toast = useToast();
-  const formRef = useRef<HTMLFormElement>(null);
 
   const [services, setServices] = useState<ServiceRow[]>(initialServices);
   const [editing, setEditing] = useState<ServiceRow | null>(null);
-  const [slug, setSlug] = useState("");
-  const [slugTouched, setSlugTouched] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
+  const [formResetNonce, setFormResetNonce] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [isTransitionPending, startTransition] = useTransition();
 
@@ -59,50 +53,20 @@ export function ServiceManager({
     setServices(initialServices);
   }, [initialServices]);
 
-  const boundAction = editing
-    ? updateServiceAction.bind(null, editing.id)
-    : createServiceAction;
-
-  const [state, formAction, isSaving] = useActionState(boundAction, initialState);
-
-  useEffect(() => {
-    if (state.error) {
-      toast.error(state.error);
-    } else if (state.success) {
-      toast.success(state.success);
-      if (!editing) {
-        formRef.current?.reset();
-        setSlug("");
-        setSlugTouched(false);
-        setImageUrl(null);
-        setThumbUrl(null);
-      } else {
-        setEditing(null);
-        setSlug("");
-        setSlugTouched(false);
-        setImageUrl(null);
-        setThumbUrl(null);
-      }
-      router.refresh();
-    }
-  }, [state, toast, editing, router]);
-
   const startEdit = (service: ServiceRow) => {
     setEditing(service);
-    setSlug(service.slug);
-    setSlugTouched(true);
-    setImageUrl(service.image_url);
-    setThumbUrl(service.thumb_url);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const cancelEdit = () => {
     setEditing(null);
-    setSlug("");
-    setSlugTouched(false);
-    setImageUrl(null);
-    setThumbUrl(null);
-    formRef.current?.reset();
+    setFormResetNonce((n) => n + 1);
+  };
+
+  const handleSaved = () => {
+    setEditing(null);
+    setFormResetNonce((n) => n + 1);
+    router.refresh();
   };
 
   const handleToggleActive = (service: ServiceRow) => {
@@ -156,198 +120,14 @@ export function ServiceManager({
 
   return (
     <div className="space-y-6">
-      <Card className="border-dust-grey bg-white p-6">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-graphite">
-            {editing ? t.services.editTitle : t.services.addTitle}
-          </h2>
-          {editing ? (
-            <Button type="button" variant="ghost" size="sm" onClick={cancelEdit}>
-              <X className="h-4 w-4" aria-hidden="true" />
-              {t.common.cancel}
-            </Button>
-          ) : null}
-        </div>
-
-        <form
-          key={editing?.id ?? "new"}
-          ref={formRef}
-          action={formAction}
-          className="mt-4 space-y-5"
-        >
-          <input type="hidden" name="image_url" value={imageUrl ?? ""} />
-          <input type="hidden" name="thumb_url" value={thumbUrl ?? ""} />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="svc-title"
-                className="mb-1.5 block text-sm font-medium text-graphite"
-              >
-                {t.services.titleLabel}
-              </label>
-              <Input
-                id="svc-title"
-                name="title"
-                required
-                disabled={isSaving}
-                defaultValue={editing?.title ?? ""}
-                placeholder={t.services.titlePlaceholder}
-                onChange={(e) => {
-                  if (!editing && !slugTouched) {
-                    setSlug(toEnglishSlug(e.target.value));
-                  }
-                }}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="svc-slug"
-                className="mb-1.5 block text-sm font-medium text-graphite"
-              >
-                {t.services.slugLabel}
-              </label>
-              <Input
-                id="svc-slug"
-                name="slug"
-                required
-                disabled={isSaving}
-                value={slug}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(toEnglishSlug(e.target.value));
-                }}
-                placeholder={t.services.slugPlaceholder}
-              />
-              <p className="mt-1 text-xs text-ink-muted">{t.services.slugHelp}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label
-                htmlFor="svc-price"
-                className="mb-1.5 block text-sm font-medium text-graphite"
-              >
-                {t.services.priceLabel}
-              </label>
-              <Input
-                id="svc-price"
-                name="starting_price"
-                type="number"
-                min={0}
-                step="1"
-                disabled={isSaving}
-                defaultValue={editing?.starting_price ?? ""}
-                placeholder={t.services.pricePlaceholder}
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="svc-category"
-                className="mb-1.5 block text-sm font-medium text-graphite"
-              >
-                {t.services.categoryLabel}
-              </label>
-              <select
-                id="svc-category"
-                name="related_category_id"
-                disabled={isSaving}
-                defaultValue={editing?.related_category_id ?? ""}
-                className="min-h-11 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
-              >
-                <option value="">{t.services.categoryEmpty}</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="svc-order"
-                className="mb-1.5 block text-sm font-medium text-graphite"
-              >
-                {t.services.orderLabel}
-              </label>
-              <Input
-                id="svc-order"
-                name="sort_order"
-                type="number"
-                min={0}
-                disabled={isSaving}
-                defaultValue={editing?.sort_order ?? services.length}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="svc-desc"
-              className="mb-1.5 block text-sm font-medium text-graphite"
-            >
-              {t.services.descLabel}
-            </label>
-            <Textarea
-              id="svc-desc"
-              name="description"
-              disabled={isSaving}
-              defaultValue={editing?.description ?? ""}
-              placeholder={t.services.descPlaceholder}
-            />
-          </div>
-
-          <div>
-            <p className="mb-2 text-sm font-medium text-graphite">
-              {t.services.imageLabel}
-            </p>
-            <SingleImagePicker
-              imageUrl={imageUrl}
-              thumbUrl={thumbUrl}
-              disabled={isSaving}
-              onChange={(next) => {
-                setImageUrl(next.imageUrl);
-                setThumbUrl(next.thumbUrl);
-              }}
-            />
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <input
-              id="svc-active"
-              name="is_active"
-              type="checkbox"
-              disabled={isSaving}
-              defaultChecked={editing ? editing.is_active : true}
-              className="h-4 w-4 rounded border-border-strong text-yale-blue"
-            />
-            <label
-              htmlFor="svc-active"
-              className="text-sm font-medium text-graphite"
-            >
-              {t.services.activeLabel}
-            </label>
-          </div>
-
-          <Button type="submit" variant="primary" size="md" disabled={isSaving}>
-            {isSaving ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                {t.common.saving}
-              </>
-            ) : (
-              <>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {editing ? t.services.updateButton : t.services.addButton}
-              </>
-            )}
-          </Button>
-        </form>
-      </Card>
+      <ServiceForm
+        key={editing ? `edit-${editing.id}` : `new-${formResetNonce}`}
+        editing={editing}
+        categories={categories}
+        defaultSortOrder={services.length}
+        onSaved={handleSaved}
+        onCancel={cancelEdit}
+      />
 
       {services.length === 0 ? (
         <Card className="border-dashed border-dust-grey bg-white p-10 text-center text-sm text-ink-muted">
@@ -474,5 +254,254 @@ export function ServiceManager({
         </div>
       )}
     </div>
+  );
+}
+
+function ServiceForm({
+  editing,
+  categories,
+  defaultSortOrder,
+  onSaved,
+  onCancel,
+}: {
+  editing: ServiceRow | null;
+  categories: ProjectCategoryRow[];
+  defaultSortOrder: number;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useAdminI18n();
+  const toast = useToast();
+
+  const [slug, setSlug] = useState(editing?.slug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(editing));
+  const [imageUrl, setImageUrl] = useState<string | null>(
+    editing?.image_url ?? null
+  );
+  const [thumbUrl, setThumbUrl] = useState<string | null>(
+    editing?.thumb_url ?? null
+  );
+  const [isSaving, startSave] = useTransition();
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const targetId = editing?.id ?? null;
+
+    startSave(async () => {
+      const res = targetId
+        ? await updateServiceAction(targetId, {}, formData)
+        : await createServiceAction({}, formData);
+
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+      if (res.success) {
+        toast.success(res.success);
+      }
+      onSaved();
+    });
+  };
+
+  return (
+    <Card className="border-dust-grey bg-white p-6">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold text-graphite">
+          {editing ? t.services.editTitle : t.services.addTitle}
+        </h2>
+        {editing ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isSaving}
+            onClick={onCancel}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            {t.common.cancel}
+          </Button>
+        ) : null}
+      </div>
+
+      <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+        <input type="hidden" name="image_url" value={imageUrl ?? ""} />
+        <input type="hidden" name="thumb_url" value={thumbUrl ?? ""} />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="svc-title"
+              className="mb-1.5 block text-sm font-medium text-graphite"
+            >
+              {t.services.titleLabel}
+            </label>
+            <Input
+              id="svc-title"
+              name="title"
+              required
+              disabled={isSaving}
+              defaultValue={editing?.title ?? ""}
+              placeholder={t.services.titlePlaceholder}
+              onChange={(e) => {
+                if (!editing && !slugTouched) {
+                  setSlug(toEnglishSlug(e.target.value));
+                }
+              }}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="svc-slug"
+              className="mb-1.5 block text-sm font-medium text-graphite"
+            >
+              {t.services.slugLabel}
+            </label>
+            <Input
+              id="svc-slug"
+              name="slug"
+              required
+              disabled={isSaving}
+              value={slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(toEnglishSlug(e.target.value));
+              }}
+              placeholder={t.services.slugPlaceholder}
+            />
+            <p className="mt-1 text-xs text-ink-muted">{t.services.slugHelp}</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label
+              htmlFor="svc-price"
+              className="mb-1.5 block text-sm font-medium text-graphite"
+            >
+              {t.services.priceLabel}
+            </label>
+            <Input
+              id="svc-price"
+              name="starting_price"
+              type="number"
+              min={0}
+              step="1"
+              disabled={isSaving}
+              defaultValue={editing?.starting_price ?? ""}
+              placeholder={t.services.pricePlaceholder}
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="svc-category"
+              className="mb-1.5 block text-sm font-medium text-graphite"
+            >
+              {t.services.categoryLabel}
+            </label>
+            <select
+              id="svc-category"
+              name="related_category_id"
+              disabled={isSaving}
+              defaultValue={editing?.related_category_id ?? ""}
+              className="min-h-11 w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none"
+            >
+              <option value="">{t.services.categoryEmpty}</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="svc-order"
+              className="mb-1.5 block text-sm font-medium text-graphite"
+            >
+              {t.services.orderLabel}
+            </label>
+            <Input
+              id="svc-order"
+              name="sort_order"
+              type="number"
+              min={0}
+              disabled={isSaving}
+              defaultValue={editing?.sort_order ?? defaultSortOrder}
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="svc-desc"
+            className="mb-1.5 block text-sm font-medium text-graphite"
+          >
+            {t.services.descLabel}
+          </label>
+          <Textarea
+            id="svc-desc"
+            name="description"
+            disabled={isSaving}
+            defaultValue={editing?.description ?? ""}
+            placeholder={t.services.descPlaceholder}
+          />
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-medium text-graphite">
+            {t.services.imageLabel}
+          </p>
+          <SingleImagePicker
+            imageUrl={imageUrl}
+            thumbUrl={thumbUrl}
+            disabled={isSaving}
+            onChange={(next) => {
+              setImageUrl(next.imageUrl);
+              setThumbUrl(next.thumbUrl);
+            }}
+          />
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <input
+            id="svc-active"
+            name="is_active"
+            type="checkbox"
+            disabled={isSaving}
+            defaultChecked={editing ? editing.is_active : true}
+            className="h-4 w-4 rounded border-border-strong text-yale-blue"
+          />
+          <label
+            htmlFor="svc-active"
+            className="text-sm font-medium text-graphite"
+          >
+            {t.services.activeLabel}
+          </label>
+        </div>
+
+        <Button type="submit" variant="primary" size="md" disabled={isSaving}>
+          {isSaving ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              {t.common.saving}
+            </>
+          ) : editing ? (
+            <>
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {t.services.updateButton}
+            </>
+          ) : (
+            <>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.services.addButton}
+            </>
+          )}
+        </Button>
+      </form>
+    </Card>
   );
 }
