@@ -1,7 +1,7 @@
 # State
 
-- **Current Phase:** Phase 9 complete (incl. Playwright Chromium QA & Next.js 16.5.3 upgrade) — ready for **Phase 10**
-- **Last Completed Step:** Live RLS audit (`0` failures), security headers, Bengali error pages, Next.js `16.5.3` + `proxy.ts` (`0` audit vulnerabilities), and real Playwright Chromium specs across 375/768/1024/1440px (all 8/8 passed)
+- **Current Phase:** **All 10 Phases Complete** — pushed `main` to private GitHub repo, ready for Netlify setup
+- **Last Completed Step:** Phase 10 complete: secret scan passed (`0` hits), `netlify.toml` (zero-config Next.js 16), `.env.example`, `docs/DEPLOYMENT.md`, `docs/OWNER_GUIDE_BN.md`, `docs/BACKUP_AND_LIMITS.md`, `README.md`, and push to GitHub
 - **Active Blockers:** None.
-- **Git Baseline:** `56b3c31` on `main`
-- **Next Action:** Upon user approval, plan and execute **Phase 10: Deployment and documentation**.
+- **Git Baseline:** `main` pushed to `https://github.com/mahedisoad/architecture-portfolio.git` (`review-base` NOT pushed)
+- **Next Action:** Connect the repo in Netlify, add the env vars listed in `docs/DEPLOYMENT.md`, and update Turnstile & Supabase Auth URLs for the live domain.

@@ -1,0 +1,8 @@
+# Netlify configuration for Next.js 16 (zero-config OpenNext runtime).
+# Do NOT pin @netlify/plugin-nextjs here — Netlify automatically manages the adapter.
+
+[build]
+  command = "npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"
