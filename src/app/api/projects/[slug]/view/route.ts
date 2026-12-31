@@ -5,6 +5,7 @@ import {
   resolveVisitorIdentity,
   VISITOR_COOKIE_NAME,
 } from "@/lib/security/visitor-hash";
+import { checkAndRecordRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(
   request: Request,
@@ -25,6 +26,20 @@ export async function POST(
     return NextResponse.json(
       { error: "সার্ভার কনফিগারেশন অসম্পূর্ণ।" },
       { status: 503 }
+    );
+  }
+
+  // Throttle repeated-request bursts before hitting project lookup or RPC.
+  const rate = await checkAndRecordRateLimit({
+    action: "project_view",
+    keyHash: identity.rateLimitHash,
+    maxRequests: 60,
+    windowMinutes: 5,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "অতিরিক্ত অনুরোধ পাঠানো হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+      { status: 429 }
     );
   }
 
